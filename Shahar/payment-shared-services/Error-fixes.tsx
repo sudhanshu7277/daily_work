@@ -1,5 +1,5 @@
+1) .\gradlew.bat clean
 
+2) .\gradlew.bat bootRun --args="--spring.profiles.active=local"
 
-$env:JAVA_HOME="C:\Users\SJ81534\AppData\Local\CitiSoftware\jdk21\latest"
-
-.\gradlew.bat bootRun --args="--spring.profiles.active=local"
+3) Get-ChildItem env: | Select-String -Pattern "keystore"
