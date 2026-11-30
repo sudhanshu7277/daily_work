@@ -59,4 +59,42 @@ if (changes['multiLevelGridData'] && this.multiLevelGridData) {
 // `this.currentPage = 1;` runs before `handleResponse(...)` slices the first page (`0..pageSize`)[cite: 32, 36, 46, 48].
 
 
+//Exact Fix in bulk-upload.component.ts (Lines 254, 258, 
+// 263, 266)Change '....' (4 dots) to '...' (3 dots) 
+// in buildPageNumbers() so it matches bulk-upload.component.html 
+// (@if (p === '...')) and renders <span class="cs-pg-dots">...</span> just like history.component.ts:   
+
+
+buildPageNumbers(): (number | string)[] {
+  const pages: (number | string)[] = [];
+  const total = this.totalPages();
+  const current = this.currentPage();
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) pages.push(i);
+  } else {
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    } else if (current >= total - 3) {
+      pages.push(1);
+      pages.push('...');
+      for (let i = total - 4; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      pages.push('...');
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    }
+  }
+  return pages;
+}
+
+
+//Optional Defensive Guard in goPage (Line 272)
+//You can also keep goPage extra safe against non-numeric values:
+
+goPage(page: number): void {
+  if (!Number.isFinite(page) || page < 1 || page > this.totalPages()) return;
 
