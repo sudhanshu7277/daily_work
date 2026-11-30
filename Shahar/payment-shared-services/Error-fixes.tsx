@@ -1,59 +1,69 @@
-//1. Fix '....' → '...' in bulk-upload.component.ts (Lines 254, 258, 263, 266)Right now 
-// buildPageNumbers() pushes 4 dots ('....'), so bulk-upload.component.html's @if 
-// (p === '...') evaluates to false and falls into <button class="cs-pg-num"> 
-// (which has cursor: pointer and &:hover { background: #E8F4FD }). Change those 
-// 4 occurrences to 3 dots ('...'):   
+//Update PaymentParent.tsx (Right Around Lines 911–917)
+//In handlePaymentOutput, right after isPositiveAmount is computed:
 
+const rawAmountStr = String(pData.instructedAmount ?? '').trim();
+const numericAmount = Number(rawAmountStr);
+const isZeroOrNonPositiveAmount =
+  rawAmountStr !== '' && (!Number.isFinite(numericAmount) || numericAmount <= 0);
+const isPositiveAmount =
+  rawAmountStr !== '' && Number.isFinite(numericAmount) && numericAmount > 0;
 
-buildPageNumbers(): (number | string)[] {
-  const pages: (number | string)[] = [];
-  const total = this.totalPages();
-  const current = this.currentPage();
-  if (total <= 7) {
-    for (let i = 1; i <= total; i++) pages.push(i);
-  } else {
-    if (current <= 4) {
-      for (let i = 1; i <= 5; i++) pages.push(i);
-      pages.push('...');
-      pages.push(total);
-    } else if (current >= total - 3) {
-      pages.push(1);
-      pages.push('...');
-      for (let i = total - 4; i <= total; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      pages.push('...');
-      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
-      pages.push('...');
-      pages.push(total);
+if (wrapper) {
+  wrapper.querySelectorAll('.gab-amount-inline-err').forEach((el) => el.remove());
+  if (isZeroOrNonPositiveAmount) {
+    const amountParent = wrapper.querySelector<HTMLInputElement>(
+      'input[name="instructedAmount"]'
+    )?.parentElement;
+    if (amountParent) {
+      const div = document.createElement('div');
+      div.className = 'gab-amount-inline-err';
+      div.style.cssText = 'color:#d64545;font-size:11px;margin-top:4px;';
+      div.textContent = POSITIVE_AMOUNT_MESSAGE;
+      amountParent.appendChild(div);
     }
   }
-  return pages;
 }
 
+//In PaymentParent.tsx, locate lines 912–915 inside handlePaymentOutput 
+// (immediately following the if (wrapper) { ... } block that handles 
+// .gab-bic-inline-err):   
+// 
+// Current lines (lines 912–915):
+
+const rawAmountStr = String(pData.instructedAmount ?? '').trim();
+      const numericAmount = Number(rawAmountStr);
+      const isPositiveAmount =
+        rawAmountStr !== '' && Number.isFinite(numericAmount) && numericAmount > 0;
 
 
-//2. Match .cs-pg-dots in bulk-upload.component.scss (Lines 708–719)You already added cursor: default;, 
-// user-select: none;, and pointer-events: none; to .cs-pg-dots in bulk-upload.component.scss:   
+//Replace those 4 lines with:
+
+const rawAmountStr = String(pData.instructedAmount ?? '').trim();
+      const numericAmount = Number(rawAmountStr);
+      const isZeroOrNonPositiveAmount =
+        rawAmountStr !== '' && (!Number.isFinite(numericAmount) || numericAmount <= 0);
+      const isPositiveAmount =
+        rawAmountStr !== '' && Number.isFinite(numericAmount) && numericAmount > 0;
+
+      if (wrapper) {
+        wrapper.querySelectorAll('.gab-amount-inline-err').forEach((el) => el.remove());
+        if (isZeroOrNonPositiveAmount) {
+          const amountParent = wrapper.querySelector<HTMLInputElement>(
+            'input[name="instructedAmount"]'
+          )?.parentElement;
+          if (amountParent) {
+            const div = document.createElement('div');
+            div.className = 'gab-amount-inline-err';
+            div.style.cssText = 'color:#d64545;font-size:11px;margin-top:4px;';
+            div.textContent = POSITIVE_AMOUNT_MESSAGE;
+            amountParent.appendChild(div);
+          }
+        }
+      }
 
 
-.cs-pg-dots {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 32px;
-  font-size: 13px;
-  color: #6b7a8a;
-  cursor: default;
-  user-select: none;
-  pointer-events: none;
-}
+// Also clear .gab-amount-inline-err inside the early if (!pData) guard around line
+//  883 right next to .gab-bic-inline-err (if you clear inline errors there) 
+// so switching payments never leaves a stale error behind.
 
 
-//```[cite: 53]
-
-//Once `buildPageNumbers()` in `bulk-upload.component.ts` pushes `'...'`
-//  instead of `'....'`, Angular will render `<span class="cs-pg-dots">...</span>` so 
-// `.cs-pg-dots` actually applies—giving you the exact same non-clickable dots, 
-// default arrow cursor, and zero hover highlight as the History tab[cite: 49, 53, 58, 59].
