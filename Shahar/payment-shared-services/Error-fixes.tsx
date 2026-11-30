@@ -1,26 +1,62 @@
+//Apply This Exact 1-Line Update Across All 3 Grid Components
+// multi-level-customer-grid-component.ts (lines 174–183):
+
+if (changes['multiLevelGridData'] && this.multiLevelGridData) {
+  const prev = changes['multiLevelGridData'].previousValue;
+  const curr = changes['multiLevelGridData'].currentValue;
+  if (curr && curr !== prev) {
+    this.currentPage = 1;
+    this.isLoading = true;
+    this.loadError = false;
+    this.handleResponse(this.mapApiResponse(curr));
+    this.syncColumns();
+  }
+}
 
 
-//How to Fix It Cleanly (2 Minutes)
-//Check git diff package-lock.json in nextgengab-ui:
+//multi-level-entity-grid-component.ts (lines 173–182):
 
-//Look for rollup-win32-x64-msvc (or any win32 entry) that wasn't on main.
+if (changes['multiLevelGridData'] && this.multiLevelGridData) {
+  const prev = changes['multiLevelGridData'].previousValue;
+  const curr = changes['multiLevelGridData'].currentValue;
+  if (curr && curr !== prev) {
+    this.currentPage = 1;
+    this.isLoading = true;
+    this.loadError = false;
+    this.handleResponse(this.mapApiResponse(curr));
+    this.syncColumns();
+  }
+}
 
-//Better yet, restore package-lock.json from main and update only @citi-icg-179025/payment-flow-reactjs-ui-lib 
-// without letting Windows overwrite platform-specific optional dependencies:
+
+//```[cite: 46]
+
+//3. **`multi-level-hold-grid-component.ts` (lines 173–182):**
+``//`ts
+
+if (changes['multiLevelGridData'] && this.multiLevelGridData) {
+  const prev = changes['multiLevelGridData'].previousValue;
+  const curr = changes['multiLevelGridData'].currentValue;
+  if (curr && curr !== prev) {
+    this.currentPage = 1;
+    this.isLoading = true;
+    this.loadError = false;
+    this.handleResponse(this.mapApiResponse(curr));
+    this.syncColumns();
+  }
+}
 
 
-git checkout origin/main -- package-lock.json
-npm install @citi-icg-179025/payment-flow-reactjs-ui-lib@1.0.6 --no-optional
+//```[cite: 48]
+
+//### Why Nothing Already Working Is Affected
+//* **Pagination & lazy loading stay intact:** When navigating pages (e.g., 
+// clicking Page 5 or fetching additional records beyond the initial 100), 
+// `preserveGrid` is set to `true` before updating `multiLevelGridData`, so 
+// `ngOnChanges` returns early at line 170 without resetting `currentPage`[cite: 32, 46, 48].
+//* **Subsequent searches always start at Page 1:** When executing a new search
+//  (Individual, Entity, or Legal Hold), `preserveGrid` is `false`, so 
+// `this.currentPage = 1;` runs before `handleResponse(...)` slices the first page (`0..pageSize`)[cite: 32, 36, 46, 48].
 
 
-//Alternative (if npm install on Windows always injects win32):
 
-//Open package-lock.json, search for rollup-win32-x64-msvc, delete that block 
-// (and remove it from rollup's optionalDependencies if added), or copy the @rollup/* entries 
-// directly from origin/main:package-lock.json.
-
-  //Commit & push to PR #324:
-
-  git add package.json package-lock.json
-git commit -m "IS-77859: fix rollup linux platform entries in package-lock.json"
-git push
