@@ -1,68 +1,8 @@
-//Apply This Exact 1-Line Update Across All 3 Grid Components
-// multi-level-customer-grid-component.ts (lines 174–183):
-
-if (changes['multiLevelGridData'] && this.multiLevelGridData) {
-  const prev = changes['multiLevelGridData'].previousValue;
-  const curr = changes['multiLevelGridData'].currentValue;
-  if (curr && curr !== prev) {
-    this.currentPage = 1;
-    this.isLoading = true;
-    this.loadError = false;
-    this.handleResponse(this.mapApiResponse(curr));
-    this.syncColumns();
-  }
-}
-
-
-//multi-level-entity-grid-component.ts (lines 173–182):
-
-if (changes['multiLevelGridData'] && this.multiLevelGridData) {
-  const prev = changes['multiLevelGridData'].previousValue;
-  const curr = changes['multiLevelGridData'].currentValue;
-  if (curr && curr !== prev) {
-    this.currentPage = 1;
-    this.isLoading = true;
-    this.loadError = false;
-    this.handleResponse(this.mapApiResponse(curr));
-    this.syncColumns();
-  }
-}
-
-
-//```[cite: 46]
-
-//3. **`multi-level-hold-grid-component.ts` (lines 173–182):**
-``//`ts
-
-if (changes['multiLevelGridData'] && this.multiLevelGridData) {
-  const prev = changes['multiLevelGridData'].previousValue;
-  const curr = changes['multiLevelGridData'].currentValue;
-  if (curr && curr !== prev) {
-    this.currentPage = 1;
-    this.isLoading = true;
-    this.loadError = false;
-    this.handleResponse(this.mapApiResponse(curr));
-    this.syncColumns();
-  }
-}
-
-
-//```[cite: 48]
-
-//### Why Nothing Already Working Is Affected
-//* **Pagination & lazy loading stay intact:** When navigating pages (e.g., 
-// clicking Page 5 or fetching additional records beyond the initial 100), 
-// `preserveGrid` is set to `true` before updating `multiLevelGridData`, so 
-// `ngOnChanges` returns early at line 170 without resetting `currentPage`[cite: 32, 46, 48].
-//* **Subsequent searches always start at Page 1:** When executing a new search
-//  (Individual, Entity, or Legal Hold), `preserveGrid` is `false`, so 
-// `this.currentPage = 1;` runs before `handleResponse(...)` slices the first page (`0..pageSize`)[cite: 32, 36, 46, 48].
-
-
-//Exact Fix in bulk-upload.component.ts (Lines 254, 258, 
-// 263, 266)Change '....' (4 dots) to '...' (3 dots) 
-// in buildPageNumbers() so it matches bulk-upload.component.html 
-// (@if (p === '...')) and renders <span class="cs-pg-dots">...</span> just like history.component.ts:   
+//1. Fix '....' → '...' in bulk-upload.component.ts (Lines 254, 258, 263, 266)Right now 
+// buildPageNumbers() pushes 4 dots ('....'), so bulk-upload.component.html's @if 
+// (p === '...') evaluates to false and falls into <button class="cs-pg-num"> 
+// (which has cursor: pointer and &:hover { background: #E8F4FD }). Change those 
+// 4 occurrences to 3 dots ('...'):   
 
 
 buildPageNumbers(): (number | string)[] {
@@ -92,9 +32,28 @@ buildPageNumbers(): (number | string)[] {
 }
 
 
-//Optional Defensive Guard in goPage (Line 272)
-//You can also keep goPage extra safe against non-numeric values:
 
-goPage(page: number): void {
-  if (!Number.isFinite(page) || page < 1 || page > this.totalPages()) return;
+//2. Match .cs-pg-dots in bulk-upload.component.scss (Lines 708–719)You already added cursor: default;, 
+// user-select: none;, and pointer-events: none; to .cs-pg-dots in bulk-upload.component.scss:   
 
+
+.cs-pg-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 32px;
+  font-size: 13px;
+  color: #6b7a8a;
+  cursor: default;
+  user-select: none;
+  pointer-events: none;
+}
+
+
+//```[cite: 53]
+
+//Once `buildPageNumbers()` in `bulk-upload.component.ts` pushes `'...'`
+//  instead of `'....'`, Angular will render `<span class="cs-pg-dots">...</span>` so 
+// `.cs-pg-dots` actually applies—giving you the exact same non-clickable dots, 
+// default arrow cursor, and zero hover highlight as the History tab[cite: 49, 53, 58, 59].
