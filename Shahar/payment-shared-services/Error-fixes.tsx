@@ -90,3 +90,9 @@ this.holdCurrentPage = event.page;
 const startIndex = this.legalHoldGridData.length + 1;
 const endIndex = Math.max(startIndex + 99, event.page * event.pageSize);
 
+
+
+//Exact Line 41 (search-legal-hold.component.ts)
+
+/** Letters, digits, spaces, and approved special characters only. */
+private static readonly HOLD_NAME_PATTERN = /^[a-zA-Z0-9 _\-+={}\[\]:'`~()&!@]*$/;
