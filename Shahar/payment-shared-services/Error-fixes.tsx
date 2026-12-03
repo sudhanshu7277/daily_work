@@ -100,3 +100,10 @@ private static readonly HOLD_NAME_PATTERN = /^[a-zA-Z0-9 _\-+={}\[\]:'`~()&!@]*$
 //////
 
 holdName: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-zA-Z0-9 _\-+={}\[\]:'`~()&!@]*$/)]],
+
+
+////
+
+
+
+/^[a-zA-Z0-9 _\-+={}\[\];'`~()&!@]*$/
