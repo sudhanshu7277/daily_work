@@ -30,3 +30,20 @@ fetch('/globaldashboard/api/auth/login',{method:'POST'}).then(r=>console.log(r.s
 //Also worth one quick check: this one shows whether the app's base path is /shared-services:
 
 fetch('/shared-services/actuator/health').then(r=>console.log(r.status))
+
+
+
+/// Your rewrite was adding /shared-services to the front of the path, and that caused the 404. Update the proxy in vite.config.ts:
+
+
+proxy: {
+    '/globaldashboard/api': {
+      target: 'https://payment-icg-msst-shared-services-179025.apps.namicggtd152d.ecs.dyn.nsroot.net',
+      changeOrigin: true,
+      secure: false,
+      // no rewrite: the path is forwarded as-is
+      configure: (proxy) => {
+        // keep your existing proxyReq / error / proxyRes handlers
+      },
+    },
+  },
