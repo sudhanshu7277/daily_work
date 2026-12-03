@@ -107,3 +107,17 @@ holdName: ['', [Validators.required, Validators.maxLength(100), Validators.patte
 
 
 /^[a-zA-Z0-9 _\-+={}\[\];'`~()&!@]*$/
+
+
+
+////Exact Fix for onBeforeInputCheck (Lines 297–301 in search-legal-hold.component.ts)
+//Replace lines 297–301 with your HOLD_NAME_PATTERN check (and strip/ignore \r or \n on paste if needed, 
+// or validate inputEvent.data against SearchLegalHoldComponent.HOLD_NAME_PATTERN):
+
+
+if (controlName === 'holdName') {
+  if (!SearchLegalHoldComponent.HOLD_NAME_PATTERN.test(inputEvent.data)) {
+    inputEvent.preventDefault();
+    return;
+  }
+}
