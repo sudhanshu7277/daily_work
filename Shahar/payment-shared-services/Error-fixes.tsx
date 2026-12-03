@@ -1,133 +1,69 @@
-// 1. legal-hold-shell.component.html (Lines 101–138)
-// Move the entity and hold @if blocks inside <div [hidden]="dataLoading"> 
-// and remove && !dataLoading from both—matching customer (line 102) so the 
-// loading spinner displays while keeping all three grids mounted in the DOM without resetting currentPage to 1:
+// FINAL CHANGES
 
-<div [hidden]="dataLoading">
-    @if (currentTab === 'customer' && customerGridData.length && !tabSwitchFlag) {
-      <multi-level-customer-grid #customerSearchGridRef
-        [multiLevelGridData]="customerGridData"
-        [searchSummary]="searchSummary"
-        [deselectByOcifId]="deletedProfileEcifId"
-        [totalCount]="availableCustomerResultsCount"
-        (pageChange)="onGridPageChange($event)"
-        (selectionChanged)="handleSelectionChange($event)"
-        (removeProfile)="handleRemoveProfile($event)">
-      </multi-level-customer-grid>
-    }
+// Perfect—now we can see onSearch(criteria: any): void in legal-hold-shell.component.ts
+//  (lines 250–420) in full.   Here is the exact, complete diff across all files so that:
+// The complete grid hides and shows the spinner during lazy loading (matching your existing UI).Clicking 
+// Page 7 or Page 28 fetches the records and lands directly on Page 7 or Page 28 
+// after the spinner finishes.Running a fresh search, clicking Clear, or switching tabs
+//  cleanly resets to Page 1.1. legal-hold-shell.component.ts
 
-    @if (currentTab === 'entity' && entityGridData.length && !tabSwitchFlag) {
-      <multi-level-entity-grid #entityAgGrid
-        [multiLevelGridData]="entityGridData"
-        [searchSummary]="searchSummary"
-        [deselectByOcifId]="deletedProfileEcifId"
-        [totalCount]="availableEntityResultsCount"
-        (pageChange)="onEntityGridPageChange($event)"
-        (selectionChanged)="handleSelectionChange($event)"
-        (removeProfile)="handleRemoveProfile($event)">
-      </multi-level-entity-grid>
-    }
-
-    @if (currentTab === 'hold' && legalHoldGridData.length && !tabSwitchFlag) {
-      <multi-level-hold-grid #legalHoldGridRef
-        [multiLevelGridData]="legalHoldGridData"
-        [searchSummary]="searchSummary"
-        [deselectByOcifId]="deletedProfileEcifId"
-        [totalCount]="availableHoldResultsCount"
-        (pageChange)="onHoldGridPageChange($event)"
-        (selectionChanged)="handleSelectionChange($event)"
-        (removeProfile)="handleRemoveProfile($event)">
-      </multi-level-hold-grid>
-    }
-  </div>
-
-
-// 2. legal-hold-shell.component.ts (Lines 787, 820, 852)Keep this.dataLoading = true 
-// and this.dataLoading = false untouched so the spinner continues working, 
-// and update endIndex in all three methods so direct jumps to later pages (e.g., 
-// jumping straight from Page 1 to Page 28) fetch up to event.page * event.pageSize in a single request:  
-
-//Line 787 (onGridPageChange):
-
-const endIndex = Math.max(startIndex + 99, event.page * event.pageSize);
-
-//Line 820 (onEntityGridPageChange):
-
-const endIndex = Math.max(startIndex + 99, event.page * event.pageSize);
-
-//Line 852 (onHoldGridPageChange):
-
-const endIndex = Math.max(startIndex + 99, event.page * event.pageSize);
-
-//3. Grid Components (ngOnChanges, Lines 173–183)Update ngOnChanges in all 
-// three grid files so this.currentPage = 1; runs only on a new search, 
-// not when lazy pagination appends more records (isAppend):   
-
-if (changes['multiLevelGridData'] && this.multiLevelGridData) {
-  const prev = changes['multiLevelGridData'].previousValue;
-  const curr = changes['multiLevelGridData'].currentValue;
-  if (curr && curr !== prev) {
-    const isAppend =
-      Array.isArray(prev) &&
-      prev.length > 0 &&
-      curr.length > prev.length &&
-      curr[0] === prev[0];
-
-    if (!isAppend) {
-      this.currentPage = 1;
-    }
-    this.isLoading = true;
-    this.loadError = false;
-    this.handleResponse(this.mapApiResponse(curr));
-    this.syncColumns();
-  }
-}
-
-
-// more changes
-
-
-//1. legal-hold-shell.component.ts
-//Add 3 properties on LegalHoldShellComponent (near customerGridData, entityGridData, legalHoldGridData):
+//Add the 3 page-tracker properties on LegalHoldShellComponent (near customerGridData, entityGridData, legalHoldGridData):
 
 customerCurrentPage = 1;
 entityCurrentPage = 1;
 holdCurrentPage = 1;
 
 
-//Reset them to 1 inside your search handler (onSearch / wherever customerGridData = [] 
-// / legalHoldGridData = [] is cleared on a new search):
-
+//Inside onClearResults() (around line 143): Add the 3 resets right after this.dataLoading = false;:
 
 this.customerCurrentPage = 1;
 this.entityCurrentPage = 1;
 this.holdCurrentPage = 1;
 
 
-//Save event.page inside your three *GridPageChange methods (right after if (!criteriaPayload) return;):
+//Inside onSearch(criteria: any) (line 254, right after if (!criteria || Object.keys(criteria).length === 0) 
+// return;): Add the same 3 resets so a second search without clicking Clear also starts on Page 1:
 
-In onGridPageChange: this.customerCurrentPage = event.page;
+this.customerCurrentPage = 1;
+this.entityCurrentPage = 1;
+this.holdCurrentPage = 1;
 
-In onEntityGridPageChange: this.entityCurrentPage = event.page;
+//Inside onGridPageChange (line 785): Save event.page and support direct page jumps:
 
-In onHoldGridPageChange: this.holdCurrentPage = event.page;
+this.customerCurrentPage = event.page;
+const startIndex = this.customerGridData.length + 1;
+const endIndex = Math.max(startIndex + 99, event.page * event.pageSize);
 
-//2. legal-hold-shell.component.html
-//Keep your original @if conditions and [hidden] structure 100% as-is—just add the [currentPage] binding on each of the three grid tags:
+
+//Inside onEntityGridPageChange (line 818): Save event.page and support direct page jumps:
+
+this.entityCurrentPage = event.page;
+const startIndex = this.entityGridData.length + 1;
+const endIndex = Math.max(startIndex + 99, event.page * event.pageSize);
+
+//Inside onHoldGridPageChange (line 850): Save event.page and support direct page jumps:
+
+this.holdCurrentPage = event.page;
+const startIndex = this.legalHoldGridData.length + 1;
+const endIndex = Math.max(startIndex + 99, event.page * event.pageSize);
+
+
+// 2. legal-hold-shell.component.html
+//Keep your original @if conditions and [hidden] structure 100% as-is—just add the [currentPage] input binding to each of the three grid tags:
 
 On <multi-level-customer-grid ...>: add [currentPage]="customerCurrentPage"
 
 On <multi-level-entity-grid ...>: add [currentPage]="entityCurrentPage"
 
-On <multi-level-hold-grid ...>: add [currentPage]="holdCurrentPage"
+On <multi-level-hold-grid ...>: add [currentPage]="holdCurrentPage
 
 //3. Grid Components (multi-level-hold-grid-component.ts, multi-level-customer-grid-component.ts, multi-level-entity-grid-component.ts)
 //Change currentPage = 1; to an @Input() on each grid class:
 
 @Input() currentPage = 1;
 
-//In ngOnChanges (lines 173–183): Do not overwrite this.currentPage = 1; 
-// when previousValue is undefined (which happens when the grid remounts after dataLoading turns false with [currentPage]="7"):
+//In ngOnChanges: Check prev === undefined (isInitialMount) and isAppend so remounting after dataLoading = false preserves
+//  [currentPage]="7" (or "28"), while a fresh data replacement resets to 1:
 
 if (changes['multiLevelGridData'] && this.multiLevelGridData) {
   const prev = changes['multiLevelGridData'].previousValue;
@@ -149,3 +85,4 @@ if (changes['multiLevelGridData'] && this.multiLevelGridData) {
     this.syncColumns();
   }
 }
+
