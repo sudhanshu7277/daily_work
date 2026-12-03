@@ -82,3 +82,70 @@ if (changes['multiLevelGridData'] && this.multiLevelGridData) {
     this.syncColumns();
   }
 }
+
+
+// more changes
+
+
+//1. legal-hold-shell.component.ts
+//Add 3 properties on LegalHoldShellComponent (near customerGridData, entityGridData, legalHoldGridData):
+
+customerCurrentPage = 1;
+entityCurrentPage = 1;
+holdCurrentPage = 1;
+
+
+//Reset them to 1 inside your search handler (onSearch / wherever customerGridData = [] 
+// / legalHoldGridData = [] is cleared on a new search):
+
+
+this.customerCurrentPage = 1;
+this.entityCurrentPage = 1;
+this.holdCurrentPage = 1;
+
+
+//Save event.page inside your three *GridPageChange methods (right after if (!criteriaPayload) return;):
+
+In onGridPageChange: this.customerCurrentPage = event.page;
+
+In onEntityGridPageChange: this.entityCurrentPage = event.page;
+
+In onHoldGridPageChange: this.holdCurrentPage = event.page;
+
+//2. legal-hold-shell.component.html
+//Keep your original @if conditions and [hidden] structure 100% as-is—just add the [currentPage] binding on each of the three grid tags:
+
+On <multi-level-customer-grid ...>: add [currentPage]="customerCurrentPage"
+
+On <multi-level-entity-grid ...>: add [currentPage]="entityCurrentPage"
+
+On <multi-level-hold-grid ...>: add [currentPage]="holdCurrentPage"
+
+//3. Grid Components (multi-level-hold-grid-component.ts, multi-level-customer-grid-component.ts, multi-level-entity-grid-component.ts)
+//Change currentPage = 1; to an @Input() on each grid class:
+
+@Input() currentPage = 1;
+
+//In ngOnChanges (lines 173–183): Do not overwrite this.currentPage = 1; 
+// when previousValue is undefined (which happens when the grid remounts after dataLoading turns false with [currentPage]="7"):
+
+if (changes['multiLevelGridData'] && this.multiLevelGridData) {
+  const prev = changes['multiLevelGridData'].previousValue;
+  const curr = changes['multiLevelGridData'].currentValue;
+  if (curr && curr !== prev) {
+    const isInitialMount = prev === undefined;
+    const isAppend =
+      Array.isArray(prev) &&
+      prev.length > 0 &&
+      curr.length > prev.length &&
+      curr[0] === prev[0];
+
+    if (!isInitialMount && !isAppend) {
+      this.currentPage = 1;
+    }
+    this.isLoading = true;
+    this.loadError = false;
+    this.handleResponse(this.mapApiResponse(curr));
+    this.syncColumns();
+  }
+}
