@@ -14,15 +14,19 @@ proxy: {
   },
 
 
-  //It's not part of your code. You run it once in the browser's DevTools Console, on a tab that has the backend host open.
+  //That's expected. The 404 in the console is just the root page (/) having nothing to serve. You're on the right tab; you just haven't run the snippet yet.
 
-//Open a new browser tab and go to https://payment-icg-msst-shared-services-179025.apps.namicggtd152d.ecs.dyn.nsroot.net. It's fine if that page shows an error or a 404, because you only need to be on that domain.
-//Press F12 (or right-click → Inspect) and click the Console tab.
-//Paste the snippet and press Enter.
-//If Chrome blocks the paste, type allow pasting, press Enter, then paste again.
-//If paste doesn't work in the VDI at all, type this shorter version and change the path each time:
+//Click on the empty line next to the blue > in the Console panel.
+//Paste (or type) the snippet there and press Enter.
+//You should see four new lines, each with a status and a path. Send me a screenshot of those.
+
+//If typing all of it is a pain in the VDI, run these one at a time:
 
 fetch('/shared-services/globaldashboard/api/auth/login',{method:'POST'}).then(r=>console.log(r.status))
 
 
-//   ttps://payment-icg-msst-shared-services-179025.apps.namicggtd152d.ecs.dyn.nsroot.net
+fetch('/globaldashboard/api/auth/login',{method:'POST'}).then(r=>console.log(r.status))
+
+//Also worth one quick check: this one shows whether the app's base path is /shared-services:
+
+fetch('/shared-services/actuator/health').then(r=>console.log(r.status))
