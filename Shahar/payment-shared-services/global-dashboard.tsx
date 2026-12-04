@@ -86,3 +86,38 @@ export async function loginViaEndpoint(): Promise<{ token: string; soeid: string
   setRoles(roles as AppRole[]);
   return { token, soeid, roles };
 }
+
+
+
+
+//////////////////////////////
+
+
+////1. Add CreateThresholdPage.tsx to src/pages/createThreshold/
+
+//It sits next to the drawer, CSS and types files you already added.
+
+//2. App.tsx: undo the sandbox changes
+
+Delete:
+
+lines 10–12: the CreateThresholdDrawer, types and useState imports
+lines 14–26: the three option lists
+lines 29–30: the open and submitted state. This also clears the yellow warning on submitted.
+
+//Add this import:
+
+
+import CreateThresholdPage from './pages/createThreshold/CreateThresholdPage';
+
+
+//Replace the whole /create-threshold route (lines 47–60) with this, matching how Threshold Configuration is set up:
+
+<Route
+  path="/create-threshold"
+  element={
+    <RequireRole roles={['ROLE_THRESHOLD_MAKER', 'ROLE_THRESHOLD_ADMIN']}>
+      <CreateThresholdPage />
+    </RequireRole>
+  }
+/>
