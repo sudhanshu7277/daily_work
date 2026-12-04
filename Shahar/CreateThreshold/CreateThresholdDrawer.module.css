@@ -1,0 +1,186 @@
+/* Swap these values for the exact tokens in Figma's Inspect panel */
+.panel {
+  --ct-primary: #0f1ce0;
+  --ct-primary-hover: #0b15b0;
+  --ct-text: #1d1d1f;
+  --ct-label: #2f2f33;
+  --ct-border: #c9cbd1;
+  --ct-border-focus: #0f1ce0;
+  --ct-disabled-bg: #ebecef;
+  --ct-divider: #e3e4e8;
+  --ct-error: #c8102e;
+  --ct-radius: 6px;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 17, 26, 0.35);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 1000;
+}
+
+.panel {
+  width: min(760px, 100vw);
+  height: 100%;
+  background: #fff;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+  color: var(--ct-text);
+  font-family: inherit;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 32px 40px 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+}
+
+.close {
+  background: none;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--ct-text);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 40px 24px;
+}
+
+.sectionTitle {
+  margin: 0 0 20px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 340px));
+  column-gap: 24px;
+  row-gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ct-label);
+}
+
+.required {
+  margin-right: 2px;
+}
+
+.input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ct-text);
+  background: #fff;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--ct-border-focus);
+  box-shadow: 0 0 0 1px var(--ct-border-focus);
+}
+
+.input:disabled {
+  background: var(--ct-disabled-bg);
+  border-color: var(--ct-disabled-bg);
+  cursor: not-allowed;
+}
+
+.inputError {
+  border-color: var(--ct-error);
+}
+
+.errorText {
+  font-size: 12px;
+  color: var(--ct-error);
+}
+
+.selectWrap {
+  position: relative;
+}
+
+.select {
+  width: 100%;
+  appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+.chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--ct-text);
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--ct-divider);
+  margin: 32px 0 28px;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 40px 24px;
+}
+
+.btnPrimary,
+.btnSecondary {
+  height: 40px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btnSecondary {
+  background: #fff;
+  color: var(--ct-text);
+  border: 1px solid var(--ct-text);
+}
+
+.btnPrimary {
+  background: var(--ct-primary);
+  color: #fff;
+  border: 1px solid var(--ct-primary);
+}
+
+.btnPrimary:hover {
+  background: var(--ct-primary-hover);
+}
