@@ -211,3 +211,8 @@ onHoldGridPageChange(event: { page: number; pageSize: number }): void {
     'legalHoldSearchResult'
   );
 }
+
+
+///// regex LH
+
+private static readonly HOLD_NAME_PATTERN = /^[a-zA-Z0-9 _\-+={}\[\];'`~()&!@]*$/;
