@@ -121,3 +121,93 @@ if (controlName === 'holdName') {
     return;
   }
 }
+
+
+
+
+
+////////////////Exact Replacement for Lines 794–893 (legal-hold-shell.component.ts)Replace lines 794–893 with the following:   
+
+private fetchPaginatedRecords(
+  criteriaPayload: any,
+  currentData: any[],
+  neededCount: number,
+  onDataUpdated: (data: any[]) => void,
+  errorCacheKey: string
+): void {
+  const startIndex = currentData.length + 1;
+  const endIndex = startIndex + 99;
+  const payload = JSON.parse(JSON.stringify(criteriaPayload));
+  payload.requestPaginationInfo = {
+    returnAvailableResultCount: 'true',
+    pageStartIndex: String(startIndex),
+    pageEndIndex: String(endIndex)
+  };
+
+  this.dataLoading = true;
+  this.cdr.detectChanges();
+
+  this.actualCustServ.getCustomersEntityAndLegalHoldList(payload).subscribe({
+    next: (response: any) => {
+      const newRecords = response?.searchResult || [];
+      const updatedData = [...currentData, ...newRecords];
+      const totalAvailable = Number(response?.responsePaginationInfo?.availableResultsCount ?? updatedData.length);
+      onDataUpdated(updatedData);
+
+      if (newRecords.length > 0 && updatedData.length < Math.min(neededCount, totalAvailable)) {
+        this.fetchPaginatedRecords(criteriaPayload, updatedData, neededCount, onDataUpdated, errorCacheKey);
+      } else {
+        this.dataLoading = false;
+        this.cdr.detectChanges();
+      }
+    },
+    error: (error: any) => {
+      console.error('Error:', error);
+      this.tabSwitchFlag = true;
+      const errorMessage = error && 'Unable to load additional pages. Please refresh the page';
+      this.setSearchError(errorMessage);
+      this.dataLoading = false;
+      this.cacheIndividualAndEntityProfiles(errorCacheKey, []);
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+onGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastCustomerCriteria?.customerSearchPayload;
+  if (!criteriaPayload) return;
+  this.customerCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.customerGridData,
+    event.page * event.pageSize,
+    (updated) => (this.customerGridData = updated),
+    'individualSearchResult'
+  );
+}
+
+onEntityGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastEntityCriteria?.customerSearchPayload;
+  if (!criteriaPayload) return;
+  this.entityCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.entityGridData,
+    event.page * event.pageSize,
+    (updated) => (this.entityGridData = updated),
+    'entitySearchResult'
+  );
+}
+
+onHoldGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastHoldCriteria?.legalSearchPayload;
+  if (!criteriaPayload) return;
+  this.holdCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.legalHoldGridData,
+    event.page * event.pageSize,
+    (updated) => (this.legalHoldGridData = updated),
+    'legalHoldSearchResult'
+  );
+}
