@@ -56,3 +56,33 @@ export default defineConfig({
     },
   },
 });
+
+
+////
+
+//1. .env.local (new file in the project root, not committed)
+VITE_MOCK_LOGIN=true
+
+//2. src/auth/authService.ts: replace the loginViaEndpoint function
+
+export async function loginViaEndpoint(): Promise<{ token: string; soeid: string; roles: string[] }> {
+  // LOCAL ONLY: the SSO header is injected by the gateway on the server, so login can't work locally.
+  // Turned on by VITE_MOCK_LOGIN=true in .env.local (never set on the server).
+  if (import.meta.env.VITE_MOCK_LOGIN === 'true') {
+    const soeid = 'SS71872';
+    const roles: AppRole[] = ['ROLE_THRESHOLD_ADMIN', 'ROLE_THRESHOLD_MAKER', 'ROLE_THRESHOLD_CHECKER'];
+    setUser(soeid);
+    setRoles(roles);
+    return { token: 'local-dev-token', soeid, roles };
+  }
+
+  // Real flow (server)
+  const res = await axios.post<{ data: { token: string; soeid: string; roles: string[] } }>(
+    `${API_BASE}/auth/login`,
+  );
+  console.log('[auth] login response data:', res.data);
+  const { token, soeid, roles } = res.data.data;
+  setUser(soeid);
+  setRoles(roles as AppRole[]);
+  return { token, soeid, roles };
+}
