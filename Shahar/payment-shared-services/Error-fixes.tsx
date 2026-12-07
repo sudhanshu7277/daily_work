@@ -181,4 +181,195 @@ private fetchPaginatedRecords(
 // (this.customerChunkSize = size) (and the Entity/Hold equivalents) 
 // in onGridPageChange, onEntityGridPageChange, and onHoldGridPageChange.
 
+//Here is the exact drop-in implementation for Entity (executeEntitySearch) 
+// and Legal Hold (executeHoldSearch) in legal-hold-shell.component.ts, matching your existing lines 280–315 and 391–426.  
 
+private executeEntitySearch(payload: any): void {
+  this.actualCustServ.getCustomersEntityAndLegalHoldList(payload).subscribe({
+    next: (response: any) => {
+      if (response.searchResult && response.searchResult.length) {
+        this.availableCustomerResultsCount =
+          Number(response?.responsePaginationInfo?.availableResultsCount) || 0;
+        this.entityGridData = response.searchResult;
+        this.cacheIndividualAndEntityProfiles('entitySearchResult', []);
+        this.cacheIndividualAndEntityProfiles('entitySearchResult', response.searchResult);
+        this.entityGridData = this.sessionStorageService.getItem<any>('entitySearchResult');
+        this.errorsObject.title = '';
+        this.errorsObject.message = '';
+        this.dataLoading = false;
+        this.tabSwitchFlag = false;
+        this.cdr.detectChanges();
+      }
+
+      if (response.searchResult.length === 0) {
+        this.tabSwitchFlag = true;
+        this.errorsObject.title = '';
+        this.errorsObject.message = 'No profiles found matching the exact search criteria.';
+        this.cacheIndividualAndEntityProfiles('entitySearchResult', []);
+        this.dataLoading = false;
+        this.cdr.detectChanges();
+      }
+
+      this.cdr.detectChanges();
+    },
+    error: (error: any) => {
+      const currentEnd = Number(payload?.requestPaginationInfo?.pageEndIndex || 50);
+      if (this.isLambdaPayloadLimitError(error) && currentEnd > 10) {
+        this.entityChunkSize = 10;
+        const retryPayload = JSON.parse(JSON.stringify(payload));
+        retryPayload.requestPaginationInfo = {
+          ...retryPayload.requestPaginationInfo,
+          returnAvailableResultCount: 'true',
+          pageStartIndex: '1',
+          pageEndIndex: '10'
+        };
+        if (this.lastEntityCriteria?.entityPayload) {
+          this.lastEntityCriteria.entityPayload.requestPaginationInfo =
+            retryPayload.requestPaginationInfo;
+        }
+        if (this.lastEntityCriteria?.customerSearchPayload) {
+          this.lastEntityCriteria.customerSearchPayload.requestPaginationInfo =
+            retryPayload.requestPaginationInfo;
+        }
+        this.executeEntitySearch(retryPayload);
+        return;
+      }
+
+      console.error('Error:', error);
+      this.tabSwitchFlag = true;
+      this.setSearchError(error);
+      this.cacheIndividualAndEntityProfiles('entitySearchResult', []);
+      this.dataLoading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+private executeHoldSearch(payload: any): void {
+  this.actualCustServ.getCustomersEntityAndLegalHoldList(payload).subscribe({
+    next: (response: any) => {
+      if (response.searchResult && response.searchResult.length) {
+        this.availableHoldResultsCount =
+          Number(response?.responsePaginationInfo?.availableResultsCount) || 0;
+        this.legalHoldGridData = response.searchResult;
+        this.cacheIndividualAndEntityProfiles('legalHoldSearchResult', []);
+        this.cacheIndividualAndEntityProfiles('legalHoldSearchResult', response.searchResult);
+        this.legalHoldGridData = this.sessionStorageService.getItem<any>('legalHoldSearchResult');
+        this.errorsObject.title = '';
+        this.errorsObject.message = '';
+        this.dataLoading = false;
+        this.tabSwitchFlag = false;
+        this.cdr.detectChanges();
+      }
+
+      if (response.searchResult.length === 0) {
+        this.tabSwitchFlag = true;
+        this.errorsObject.title = '';
+        this.errorsObject.message = 'No profiles found matching the exact search criteria.';
+        this.cacheIndividualAndEntityProfiles('legalHoldSearchResult', []);
+        this.dataLoading = false;
+        this.cdr.detectChanges();
+      }
+
+      this.cdr.detectChanges();
+    },
+    error: (error: any) => {
+      const currentEnd = Number(payload?.requestPaginationInfo?.pageEndIndex || 50);
+      if (this.isLambdaPayloadLimitError(error) && currentEnd > 10) {
+        this.holdChunkSize = 10;
+        const retryPayload = JSON.parse(JSON.stringify(payload));
+        retryPayload.requestPaginationInfo = {
+          ...retryPayload.requestPaginationInfo,
+          returnAvailableResultCount: 'true',
+          pageStartIndex: '1',
+          pageEndIndex: '10'
+        };
+        if (this.lastHoldCriteria?.legalSearchPayload) {
+          this.lastHoldCriteria.legalSearchPayload.requestPaginationInfo =
+            retryPayload.requestPaginationInfo;
+        }
+        this.executeHoldSearch(retryPayload);
+        return;
+      }
+
+      console.error('Error:', error);
+      this.setSearchError(error);
+      this.dataLoading = false;
+      this.tabSwitchFlag = true;
+      this.cacheIndividualAndEntityProfiles('legalHoldSearchResult', []);
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+
+//2. Replace the Inline .subscribe(...) Calls Inside onSearchEntity block (lines 280–315): 
+// Replace the inline this.actualCustServ.getCustomersEntityAndLegalHoldLi
+// st(criteria.entityPayload).subscribe(...) block with:   
+
+this.executeEntitySearch(criteria.entityPayload);
+
+
+//Legal Hold block (lines 391–426): Replace the inline 
+// this.actualCustServ.getCustomersEntityAndLegalHoldList(criteria.
+// legalSearchPayload).subscribe(...) block with:   
+
+this.executeHoldSearch(criteria.legalSearchPayload);
+
+
+//3. Wire entityChunkSize and holdChunkSize in onEntityGridPageChange & onHoldGridPageChange
+// Make sure your pagination handlers pass the respective chunk size and updater callback so 
+// subsequent page clicks stay at 10 if a 6 MiB fallback was triggered:
+
+
+//Good catch—let's update onGridPageChange right alongside onEntityGridPageChange and 
+// onHoldGridPageChange so all three pagination handlers wire up chunkSize and the 6 MiB fallback cleanly.
+
+// Here is the exact code for onGridPageChange (plus onEntityGridPageChange and 
+// onHoldGridPageChange together so all three match):
+
+onGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastCustomerCriteria?.customerSearchPayload;
+  if (!criteriaPayload) return;
+  this.customerCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.customerGridData,
+    event.page * event.pageSize,
+    (updated) => (this.customerGridData = updated),
+    'individualSearchResult',
+    this.customerChunkSize,
+    (newSize) => (this.customerChunkSize = newSize)
+  );
+}
+
+onEntityGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload =
+    this.lastEntityCriteria?.entityPayload || this.lastEntityCriteria?.customerSearchPayload;
+  if (!criteriaPayload) return;
+  this.entityCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.entityGridData,
+    event.page * event.pageSize,
+    (updated) => (this.entityGridData = updated),
+    'entitySearchResult',
+    this.entityChunkSize,
+    (newSize) => (this.entityChunkSize = newSize)
+  );
+}
+
+onHoldGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastHoldCriteria?.legalSearchPayload;
+  if (!criteriaPayload) return;
+  this.holdCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.legalHoldGridData,
+    event.page * event.pageSize,
+    (updated) => (this.legalHoldGridData = updated),
+    'legalHoldSearchResult',
+    this.holdChunkSize,
+    (newSize) => (this.holdChunkSize = newSize)
+  );
+}
