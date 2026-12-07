@@ -432,15 +432,16 @@ downloadReport(record: BulkUploadRecord): void {
     return;
   }
 
-  const cleanFileName = String(record.fileName ?? '').trim().replace(/\.[^/.]+$/, '');
+  const baseFileName = String(record.fileName ?? '').trim().replace(/\.[^/.]+$/, '');
+  const xlsxFileName = `${baseFileName}.xlsx`;
 
-  this.bulkUploadService.downloadReport({ ...record, fileName: cleanFileName })
+  this.bulkUploadService.downloadReport({ ...record, fileName: xlsxFileName })
     .pipe(takeUntilDestroyed(this.destroyRef))
     .subscribe((blob) => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${cleanFileName}_report.xlsx`;
+      a.download = `${baseFileName}_report.xlsx`;
       a.click();
       window.URL.revokeObjectURL(url);
     });
