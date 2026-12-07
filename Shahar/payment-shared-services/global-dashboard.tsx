@@ -44,3 +44,14 @@ Run it
 Stop the server (Ctrl+C) and run npm run dev.
 Open http://localhost:5173/globaldashboard/ui/threshold-configuration and click Fetch.
 You should see the same two rows as QA, and [PROXY] Response: 200 /globaldashboard/api/threshold/get in the terminal.
+
+
+////////
+
+if (import.meta.env.VITE_MOCK_LOGIN === 'true') {
+  const soeid = 'SJ81534';
+  const roles: AppRole[] = ['ROLE_THRESHOLD_ADMIN', 'ROLE_THRESHOLD_MAKER', 'ROLE_THRESHOLD_CHECKER'];
+  setUser(soeid);
+  setRoles(roles);
+  return { token: 'local-dev-token', soeid, roles };
+}
