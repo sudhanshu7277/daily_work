@@ -398,3 +398,50 @@ private applyHeaderValidation(file: File, rows: string[][]): void {
 }
 
 
+formatFileName(value: string): string {
+  if (!value) return '';
+  return String(value).trim().replace(/\.[^/.]+$/, '');
+}
+
+
+
+downloadReport(record: BulkUploadRecord): void {
+  if (this.isDownloadDisabled(record)) {
+    return;
+  }
+
+  const cleanFileName = this.formatFileName(record.fileName);
+
+  this.bulkUploadService.downloadReport({ ...record, fileName: cleanFileName })
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe((blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${cleanFileName}_report.xlsx`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    });
+}
+
+
+//////////
+
+downloadReport(record: BulkUploadRecord): void {
+  if (this.isDownloadDisabled(record)) {
+    return;
+  }
+
+  const cleanFileName = String(record.fileName ?? '').trim().replace(/\.[^/.]+$/, '');
+
+  this.bulkUploadService.downloadReport({ ...record, fileName: cleanFileName })
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe((blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${cleanFileName}_report.xlsx`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    });
+}
