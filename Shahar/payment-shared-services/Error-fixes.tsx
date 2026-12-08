@@ -276,4 +276,38 @@ onHoldGridPageChange(event: { page: number; pageSize: number }): void {
 
 
 
+//// That block replaces the existing error: (error: any) => {
+//  ... } handler inside fetchPaginatedRecords in legal-hold-shell.component.ts 
+// (around lines 885–908, right after the next: (response: any) => { ... } block). 
+//   Specifically, replace only the if (this.isLambdaPayloadLimitError(error) && chunkSize >
+//  10) section inside fetchPaginatedRecords's error: callback with the updated chunkSize > 1 
+// version (keeping the rest of fetchPaginatedRecords untouched):
+
+
+error: (error: any) => {
+  if (this.isLambdaPayloadLimitError(error) && chunkSize > 1) {
+    const nextChunkSize = chunkSize > 10 ? 10 : Math.max(1, Math.floor(chunkSize / 2));
+    if (errorCacheKey === 'individualSearchResult') {
+      this.customerChunkSize = nextChunkSize;
+    } else if (errorCacheKey === 'entitySearchResult') {
+      this.entityChunkSize = nextChunkSize;
+    } else if (errorCacheKey === 'legalHoldSearchResult') {
+      this.holdChunkSize = nextChunkSize;
+    }
+    this.fetchPaginatedRecords(criteriaPayload, currentData, neededCount, onDataUpdated, errorCacheKey, nextChunkSize);
+    return;
+  }
+
+  console.error('Error:', error);
+  this.tabSwitchFlag = true;
+  const errorMessage = error && 'Unable to load additional pages. Please refresh the page';
+  this.setSearchError(errorMessage);
+  this.dataLoading = false;
+  this.cacheIndividualAndEntityProfiles(errorCacheKey, []);
+  this.cdr.detectChanges();
+}
+
+
+
+
 
