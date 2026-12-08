@@ -132,3 +132,148 @@ activateDatePicker(inputElement: HTMLInputElement): void {
   }
 
 
+===================================================================================================================
+
+  /// There is the exact culprit in actual-customer-search.service.ts on line 17: 
+  // retry({ count: 3, delay: 1000 }) retries every error 3 times (4 total calls with 50)
+  //  before letting legal-hold-shell.component.ts
+
+
+  // Fix 1: Stop Extra 50 Retries Immediately (actual-customer-search.service.ts)
+//Replace lines 3 and 16–18 in actual-customer-search.service.ts so retry immediately 
+// rethrows on a 413 or the 6 MB Lambda message while still retrying genuine transient network errors:
+
+
+import { Observable, retry, throwError } from 'rxjs';
+
+
+getCustomersEntityAndLegalHoldList(payload: any): Observable<any> {
+  const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+  return this.http.post(`${this.apiURL}/api/customers/searchCustomers`, payload, { headers }).pipe(
+    retry({
+      count: 3,
+      delay: (error) => {
+        const msg = error?.error?.message || error?.message || '';
+        if (error?.status === 413 || (typeof msg === 'string' && msg.includes('Search response exceeds the 6 MB Lambda response limit'))) {
+          return throwError(() => error);
+        }
+        return new Observable((subscriber) => {
+          const id = setTimeout(() => {
+            subscriber.next(true);
+            subscriber.complete();
+          }, 1000);
+          return () => clearTimeout(id);
+        });
+      }
+    })
+  );
+}
+
+
+//Here is the exact surgical replacement for lines 852–934 in legal-hold-shell.component.ts
+
+
+private fetchPaginatedRecords(
+  criteriaPayload: any,
+  currentData: any[],
+  neededCount: number,
+  onDataUpdated: (data: any[]) => void,
+  errorCacheKey: string,
+  chunkSize: number = 50
+): void {
+  const startIndex = currentData.length + 1;
+  const endIndex = startIndex + chunkSize - 1;
+  const payload = JSON.parse(JSON.stringify(criteriaPayload));
+  payload.requestPaginationInfo = {
+    returnAvailableResultCount: 'true',
+    pageStartIndex: String(startIndex),
+    pageEndIndex: String(endIndex)
+  };
+
+  this.dataLoading = true;
+  this.cdr.detectChanges();
+
+  this.actualCustServ.getCustomersEntityAndLegalHoldList(payload).subscribe({
+    next: (response: any) => {
+      const newRecords = response?.searchResult || [];
+      const updatedData = [...currentData, ...newRecords];
+      const totalAvailable = Number(response?.responsePaginationInfo?.availableResultsCount ?? updatedData.length);
+      onDataUpdated(updatedData);
+
+      if (newRecords.length > 0 && updatedData.length < Math.min(neededCount, totalAvailable)) {
+        this.fetchPaginatedRecords(criteriaPayload, updatedData, neededCount, onDataUpdated, errorCacheKey, chunkSize);
+      } else {
+        this.dataLoading = false;
+        this.cdr.detectChanges();
+      }
+    },
+    error: (error: any) => {
+      if (this.isLambdaPayloadLimitError(error) && chunkSize > 10) {
+        if (errorCacheKey === 'individualSearchResult') {
+          this.customerChunkSize = 10;
+        } else if (errorCacheKey === 'entitySearchResult') {
+          this.entityChunkSize = 10;
+        } else if (errorCacheKey === 'legalHoldSearchResult') {
+          this.holdChunkSize = 10;
+        }
+        this.fetchPaginatedRecords(criteriaPayload, currentData, neededCount, onDataUpdated, errorCacheKey, 10);
+        return;
+      }
+
+      console.error('Error:', error);
+      this.tabSwitchFlag = true;
+      const errorMessage = error && 'Unable to load additional pages. Please refresh the page';
+      this.setSearchError(errorMessage);
+      this.dataLoading = false;
+      this.cacheIndividualAndEntityProfiles(errorCacheKey, []);
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+onGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastCustomerCriteria?.customerSearchPayload;
+  if (!criteriaPayload) return;
+  this.customerCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.customerGridData,
+    event.page * event.pageSize,
+    (updated) => (this.customerGridData = updated),
+    'individualSearchResult',
+    this.customerChunkSize
+  );
+}
+
+onEntityGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastEntityCriteria?.entityPayload || this.lastEntityCriteria?.customerSearchPayload;
+  if (!criteriaPayload) return;
+  this.entityCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.entityGridData,
+    event.page * event.pageSize,
+    (updated) => (this.entityGridData = updated),
+    'entitySearchResult',
+    this.entityChunkSize
+  );
+}
+
+onHoldGridPageChange(event: { page: number; pageSize: number }): void {
+  const criteriaPayload = this.lastHoldCriteria?.legalSearchPayload;
+  if (!criteriaPayload) return;
+  this.holdCurrentPage = event.page;
+  this.fetchPaginatedRecords(
+    criteriaPayload,
+    this.legalHoldGridData,
+    event.page * event.pageSize,
+    (updated) => (this.legalHoldGridData = updated),
+    'legalHoldSearchResult',
+    this.holdChunkSize
+  );
+}
+
+
+
+
+
