@@ -96,3 +96,39 @@ this.customerCurrentPage = 1;
       this.holdChunkSize = 50;
     }
 
+
+// fix date picker issue in search-customer.component.ts
+////search-customer.component.ts — Lines 489–500 (activateDatePicker)
+
+
+activateDatePicker(inputElement: HTMLInputElement): void {
+  this.isDatePickerActive = true;
+  const existingDisplay = this.formattedDateDisplay;
+  setTimeout(() => {
+    if (existingDisplay && existingDisplay.includes('/')) {
+      const [month, day, year] = existingDisplay.split('/');
+      if (year && month && day) {
+        inputElement.value = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+    }
+    try {
+      if (typeof inputElement.showPicker === 'function') {
+        inputElement.showPicker();
+      }
+    } catch (error) {
+      console.warn('Native picker popup fallback handled:', error);
+    }
+  }, 1);
+}
+
+
+/////search-customer.component.ts — Lines 518–521 (handleDateSelection else block)
+/// Add this.isDatePickerActive = false; right after line 520:
+
+  } else {
+    this.formattedDateDisplay = '';
+    this.searchForm.get('dateOfBirth')?.setValue('', { emitEvent: false });
+    this.isDatePickerActive = false;
+  }
+
+
