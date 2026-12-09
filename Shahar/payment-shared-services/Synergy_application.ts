@@ -1,3 +1,39 @@
+//1. src/app/core/utils/related-accounts.util.ts (Add 
+// includeInvalid option)Update FindAccountAddressMatchOptions, '
+// findAccountsSharingAddress, and findAccountAddressMatches (lines 142–196):   
+
+
+export interface FindAccountAddressMatchOptions {
+  includeInvalid?: boolean;
+}
+
+export function findAccountsSharingAddress(
+  address: Address | null | undefined,
+  accounts: readonly Account[],
+  options?: FindAccountAddressMatchOptions,
+): Account[] {
+  const matches = findAccountAddressMatches(address, accounts, options);
+  return accounts.filter(account => matches.some(match => match.account === account));
+}
+
+export function findAccountAddressMatches(
+  address: Address | null | undefined,
+  accounts: readonly Account[],
+  options?: FindAccountAddressMatchOptions,
+): AccountAddressMatch[] {
+  // ... keep lines 160-189 unchanged ...
+
+  for (const { kind, value } of candidates) {
+    if (!options?.includeInvalid && isMarkedInvalid(value)) {
+      console.log(`[address-match] skip account=${account.id} number=${account.number} kind=${kind} reason=already invalid label="${value.label}"`); // DEBUG
+      continue;
+    }
+
+    // ... keep lines 196-220 unchanged ...
+
+
+//2. src/app/pages/accounts-by-address/accounts-by-address.component.ts (Fixes NG8 + passes { includeInvalid: true })
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -85,15 +121,20 @@ export class AccountsByAddressComponent implements OnInit {
     this.addressFacade.addresses().filter(addr => Boolean(formatAddress(addr))),
   );
 
-  readonly addresses = computed<AddressRow[]>(() =>
+  private readonly addressRows = computed<AddressRow[]>(() =>
     this.rawAddresses().map(toAddressRow),
   );
+
+  /** Plain array getter so @for (row of addresses; track row.id) in HTML works without changes. */
+  get addresses(): AddressRow[] {
+    return this.addressRows();
+  }
 
   private readonly userSelectedAddressId = signal<string | null>(null);
 
   readonly selectedAddressId = computed<string>(() => {
     const explicit = this.userSelectedAddressId();
-    const rows = this.addresses();
+    const rows = this.addressRows();
     if (explicit && rows.some(r => r.id === explicit)) {
       return explicit;
     }
@@ -114,6 +155,7 @@ export class AccountsByAddressComponent implements OnInit {
     const matchingAccounts = findAccountsSharingAddress(
       selectedAddr,
       this.accountFacade.accounts(),
+      { includeInvalid: true },
     );
     return new Set(matchingAccounts.map(acc => acc.id));
   });
