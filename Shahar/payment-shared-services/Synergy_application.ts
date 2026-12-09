@@ -193,3 +193,46 @@ export class AccountsByAddressComponent implements OnInit {
     return Boolean(account.addressId) && account.addressId === this.selectedAddressId();
   }
 }
+
+
+
+////// LATEST CHANGES
+
+
+// Yes, that is the exact and only body change inside findAccountAddressMatches 
+// — specifically line 188 in your editor (if (isMarkedInvalid(value)) 
+// { becomes if (!options?.includeInvalid && isMarkedInvalid(value)) {).   
+// Here is the complete checklist of every line to change in src/app/core/utils/related-accounts.util.ts: 
+//   Add the options interface right above findAccountsSharingAddress:   
+
+
+export interface FindAccountAddressMatchOptions {
+  includeInvalid?: boolean;
+}
+
+
+//Update findAccountsSharingAddress signature and call to pass options through:   
+
+
+export function findAccountsSharingAddress(
+  address: Address | null | undefined,
+  accounts: readonly Account[],
+  options?: FindAccountAddressMatchOptions,
+): Account[] {
+  const matches = findAccountAddressMatches(address, accounts, options);
+  return accounts.filter(account => matches.some(match => match.account === account));
+}
+
+
+//Update findAccountAddressMatches signature to accept options?: FindAccountAddressMatchOptions:   
+
+export function findAccountAddressMatches(
+  address: Address | null | undefined,
+  accounts: readonly Account[],
+  options?: FindAccountAddressMatchOptions,
+): AccountAddressMatch[] {
+
+
+  //Update line 188 inside for (const { kind, value } of candidates):   
+
+  if (!options?.includeInvalid && isMarkedInvalid(value)) {
