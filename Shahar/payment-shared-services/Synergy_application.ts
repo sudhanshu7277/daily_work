@@ -236,3 +236,260 @@ export function findAccountAddressMatches(
   //Update line 188 inside for (const { kind, value } of candidates):   
 
   if (!options?.includeInvalid && isMarkedInvalid(value)) {
+
+
+
+    // spec file accounts-by-address.component.spec.ts
+
+
+    import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { type Spectator, createComponentFactory } from '@ngneat/spectator/jest';
+import { TranslateModule, TranslatePipe } from '@ngx-translate/core';
+import { MockPipe } from 'ng-mocks';
+import { of } from 'rxjs';
+
+import { AccountFacade } from '../../core/facades/account.facade';
+import { AddressFacade } from '../../core/facades/address.facade';
+import { type Account } from '../../core/models/account.model';
+import {
+  ADDRESS_TYPE_BUSINESS,
+  ADDRESS_TYPE_HOME,
+  ADDRESS_TYPE_MAILING,
+  type Address,
+} from '../../core/models/address.model';
+import { AccountsByAddressComponent } from './accounts-by-address.component';
+
+describe('AccountsByAddressComponent', () => {
+  let spectator: Spectator<AccountsByAddressComponent>;
+  let component: AccountsByAddressComponent;
+
+  const addressesSignal = signal<Address[]>([]);
+  const accountsSignal = signal<Account[]>([]);
+  let retrieveAccountsMock: jest.Mock;
+
+  const mockHomeAddress: Address = {
+    addressType: ADDRESS_TYPE_HOME,
+    streetNumber: '123',
+    streetName: 'Main St',
+    city: 'Toronto',
+    province: 'ON',
+    canadianPostalCode: 'M5V 1A1',
+    country: 'CA',
+    countryName: 'Canada',
+  } as Address;
+
+  const mockBusinessAddress: Address = {
+    addressType: ADDRESS_TYPE_BUSINESS,
+    streetNumber: '456',
+    streetName: 'King St W',
+    city: 'Toronto',
+    province: 'ON',
+    canadianPostalCode: 'M5V 2B2',
+    country: 'CA',
+    countryName: 'Canada',
+  } as Address;
+
+  const mockMailingAddress: Address = {
+    addressType: ADDRESS_TYPE_MAILING,
+    streetNumber: '789',
+    streetName: 'Queen St E',
+    city: 'Toronto',
+    province: 'ON',
+    canadianPostalCode: 'M4M 1H6',
+    country: 'CA',
+    countryName: 'Canada',
+  } as Address;
+
+  const mockAddresses: Address[] = [
+    mockHomeAddress,
+    mockBusinessAddress,
+    mockMailingAddress,
+  ];
+
+  const mockHomeAccount = {
+    id: 'acc-1',
+    number: '1001-234',
+    type: 'Chequing',
+    addresses: [
+      {
+        streetNumber: '123',
+        streetName: 'Main St',
+        city: 'Toronto',
+        province: 'ON',
+        postalCode: 'M5V 1A1',
+        country: 'CA',
+        isValid: true,
+      },
+    ],
+  } as unknown as Account;
+
+  const mockBusinessAccount = {
+    id: 'acc-2',
+    number: '2002-567',
+    type: 'Savings',
+    addresses: [
+      {
+        streetNumber: '456',
+        streetName: 'King St W',
+        city: 'Toronto',
+        province: 'ON',
+        postalCode: 'M5V 2B2',
+        country: 'CA',
+        isValid: false,
+      },
+    ],
+  } as unknown as Account;
+
+  const mockAccounts: Account[] = [mockHomeAccount, mockBusinessAccount];
+
+  const createComponent = createComponentFactory({
+    component: AccountsByAddressComponent,
+    declarations: [MockPipe(TranslatePipe, (key: string) => `Mocked: ${key}`)],
+    imports: [TranslateModule],
+    providers: [
+      provideRouter([]),
+      {
+        provide: AddressFacade,
+        useValue: {
+          addresses: addressesSignal,
+        },
+      },
+      {
+        provide: AccountFacade,
+        useValue: {
+          accounts: accountsSignal,
+          retrieveAccounts: (...args: unknown[]) => retrieveAccountsMock(...args),
+        },
+      },
+    ],
+  });
+
+  beforeEach(() => {
+    addressesSignal.set(mockAddresses);
+    accountsSignal.set(mockAccounts);
+    retrieveAccountsMock = jest.fn().mockReturnValue(of(void 0));
+
+    spectator = createComponent();
+    component = spectator.component;
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  describe('initialization', () => {
+    it('ensures accounts are hydrated via AccountFacade on init', () => {
+      expect(retrieveAccountsMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('address table', () => {
+    it('lists every customer address with its type', () => {
+      const rows = spectator.queryAll('.address-table tbody tr');
+
+      expect(rows).toHaveLength(mockAddresses.length);
+      expect(
+        rows.map(row => row.querySelector('td')?.textContent?.trim()),
+      ).toEqual(['Home', 'Business', 'Mailing']);
+    });
+
+    it('selects the first address by default', () => {
+      expect(component.selectedAddressId()).toBe(ADDRESS_TYPE_HOME);
+      expect(
+        spectator.queryAll('.address-table tbody tr.selected'),
+      ).toHaveLength(1);
+    });
+
+    it('highlights the address row the user clicks', () => {
+      spectator.click(spectator.queryAll('.address-table tbody tr')[1]);
+      spectator.detectChanges();
+
+      expect(component.selectedAddressId()).toBe(ADDRESS_TYPE_BUSINESS);
+      const rows = spectator.queryAll('.address-table tbody tr');
+      expect(rows[1].classList.contains('selected')).toBe(true);
+      expect(rows[0].classList.contains('selected')).toBe(false);
+    });
+  });
+
+  describe('selected address view toggle', () => {
+    it('is off by default', () => {
+      expect(component.selectedAddressView()).toBe(false);
+      expect(
+        spectator.query('.toggle-btn')?.getAttribute('aria-checked'),
+      ).toBe('false');
+    });
+
+    it('shows every account and highlights the associated ones while off', () => {
+      component.selectAddress(ADDRESS_TYPE_HOME);
+      spectator.detectChanges();
+
+      expect(component.visibleAccounts()).toEqual([
+        {
+          accountType: 'Chequing',
+          accountNumber: '1001-234',
+          addressId: ADDRESS_TYPE_HOME,
+        },
+        {
+          accountType: 'Savings',
+          accountNumber: '2002-567',
+          addressId: '',
+        },
+      ]);
+
+      const rows = spectator.queryAll('.accounts-table tbody tr');
+      expect(rows).toHaveLength(mockAccounts.length);
+      expect(rows[0].classList.contains('associated')).toBe(true);
+      expect(rows[1].classList.contains('associated')).toBe(false);
+    });
+
+    it('filters the accounts table to the selected address when switched on (including invalid-marked account addresses)', () => {
+      component.selectAddress(ADDRESS_TYPE_BUSINESS);
+      spectator.click('.toggle-btn');
+      spectator.detectChanges();
+
+      expect(component.selectedAddressView()).toBe(true);
+      expect(component.visibleAccounts()).toEqual([
+        {
+          accountType: 'Savings',
+          accountNumber: '2002-567',
+          addressId: ADDRESS_TYPE_BUSINESS,
+        },
+      ]);
+      expect(spectator.queryAll('.accounts-table tbody tr')).toHaveLength(1);
+    });
+
+    it('re-filters when a different address is selected while switched on', () => {
+      component.toggleSelectedAddressView();
+      component.selectAddress(ADDRESS_TYPE_HOME);
+      spectator.detectChanges();
+
+      expect(component.visibleAccounts()).toEqual([
+        {
+          accountType: 'Chequing',
+          accountNumber: '1001-234',
+          addressId: ADDRESS_TYPE_HOME,
+        },
+      ]);
+    });
+
+    it('shows an empty state when no account uses the selected address', () => {
+      component.toggleSelectedAddressView();
+      component.selectAddress(ADDRESS_TYPE_MAILING);
+      spectator.detectChanges();
+
+      expect(component.visibleAccounts()).toHaveLength(0);
+      expect(spectator.query('.accounts-table')).toBeNull();
+      expect(spectator.query('.no-accounts')).not.toBeNull();
+    });
+  });
+
+  describe('navigation', () => {
+    it('routes the back button to the accounts tab', () => {
+      expect(
+        spectator.query('.navigation-buttons button')?.getAttribute('href'),
+      ).toBeNull();
+      expect(component.backRoute).toBe('/account');
+    });
+  });
+});
