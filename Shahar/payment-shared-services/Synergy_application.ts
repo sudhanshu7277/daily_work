@@ -242,11 +242,10 @@ export function findAccountAddressMatches(
     // spec file accounts-by-address.component.spec.ts
 
 
-    import { signal } from '@angular/core';
+    import { Pipe, type PipeTransform, signal } from '@angular/core';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { type Spectator, createComponentFactory } from '@ngneat/spectator/jest';
-import { TranslateModule, TranslatePipe } from '@ngx-translate/core';
-import { MockPipe } from 'ng-mocks';
+import { TranslatePipe } from '@ngx-translate/core';
 import { of } from 'rxjs';
 
 import { AccountFacade } from '../../core/facades/account.facade';
@@ -260,13 +259,24 @@ import {
 } from '../../core/models/address.model';
 import { AccountsByAddressComponent } from './accounts-by-address.component';
 
+@Pipe({
+  name: 'translate',
+  standalone: true,
+})
+class MockTranslatePipe implements PipeTransform {
+  transform(key: string): string {
+    return `Mocked: ${key}`;
+  }
+}
+
 describe('AccountsByAddressComponent', () => {
-  let spectator: Spectator<AccountsByAddressComponent>;
+  let fixture: ComponentFixture<AccountsByAddressComponent>;
   let component: AccountsByAddressComponent;
+  let hostEl: HTMLElement;
 
   const addressesSignal = signal<Address[]>([]);
   const accountsSignal = signal<Account[]>([]);
-  let retrieveAccountsMock: jest.Mock;
+  let retrieveAccountsSpy: jasmine.Spy | jest.Mock;
 
   const mockHomeAddress: Address = {
     addressType: ADDRESS_TYPE_HOME,
@@ -343,35 +353,45 @@ describe('AccountsByAddressComponent', () => {
 
   const mockAccounts: Account[] = [mockHomeAccount, mockBusinessAccount];
 
-  const createComponent = createComponentFactory({
-    component: AccountsByAddressComponent,
-    declarations: [MockPipe(TranslatePipe, (key: string) => `Mocked: ${key}`)],
-    imports: [TranslateModule],
-    providers: [
-      provideRouter([]),
-      {
-        provide: AddressFacade,
-        useValue: {
-          addresses: addressesSignal,
-        },
-      },
-      {
-        provide: AccountFacade,
-        useValue: {
-          accounts: accountsSignal,
-          retrieveAccounts: (...args: unknown[]) => retrieveAccountsMock(...args),
-        },
-      },
-    ],
-  });
-
-  beforeEach(() => {
+  beforeEach(async () => {
     addressesSignal.set(mockAddresses);
     accountsSignal.set(mockAccounts);
-    retrieveAccountsMock = jest.fn().mockReturnValue(of(void 0));
 
-    spectator = createComponent();
-    component = spectator.component;
+    const retrieveFn = () => of(void 0);
+    retrieveAccountsSpy =
+      typeof jest !== 'undefined'
+        ? jest.fn(retrieveFn)
+        : jasmine.createSpy('retrieveAccounts').and.callFake(retrieveFn);
+
+    await TestBed.configureTestingModule({
+      imports: [AccountsByAddressComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AddressFacade,
+          useValue: {
+            addresses: addressesSignal,
+          },
+        },
+        {
+          provide: AccountFacade,
+          useValue: {
+            accounts: accountsSignal,
+            retrieveAccounts: retrieveAccountsSpy,
+          },
+        },
+      ],
+    })
+      .overrideComponent(AccountsByAddressComponent, {
+        remove: { imports: [TranslatePipe] },
+        add: { imports: [MockTranslatePipe] },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(AccountsByAddressComponent);
+    component = fixture.componentInstance;
+    hostEl = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
   });
 
   it('should create', () => {
@@ -380,15 +400,17 @@ describe('AccountsByAddressComponent', () => {
 
   describe('initialization', () => {
     it('ensures accounts are hydrated via AccountFacade on init', () => {
-      expect(retrieveAccountsMock).toHaveBeenCalledTimes(1);
+      expect(retrieveAccountsSpy).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('address table', () => {
     it('lists every customer address with its type', () => {
-      const rows = spectator.queryAll('.address-table tbody tr');
+      const rows = Array.from(
+        hostEl.querySelectorAll<HTMLTableRowElement>('.address-table tbody tr'),
+      );
 
-      expect(rows).toHaveLength(mockAddresses.length);
+      expect(rows.length).toBe(mockAddresses.length);
       expect(
         rows.map(row => row.querySelector('td')?.textContent?.trim()),
       ).toEqual(['Home', 'Business', 'Mailing']);
@@ -397,16 +419,18 @@ describe('AccountsByAddressComponent', () => {
     it('selects the first address by default', () => {
       expect(component.selectedAddressId()).toBe(ADDRESS_TYPE_HOME);
       expect(
-        spectator.queryAll('.address-table tbody tr.selected'),
-      ).toHaveLength(1);
+        hostEl.querySelectorAll('.address-table tbody tr.selected').length,
+      ).toBe(1);
     });
 
     it('highlights the address row the user clicks', () => {
-      spectator.click(spectator.queryAll('.address-table tbody tr')[1]);
-      spectator.detectChanges();
+      const rows = hostEl.querySelectorAll<HTMLTableRowElement>(
+        '.address-table tbody tr',
+      );
+      rows[1].click();
+      fixture.detectChanges();
 
       expect(component.selectedAddressId()).toBe(ADDRESS_TYPE_BUSINESS);
-      const rows = spectator.queryAll('.address-table tbody tr');
       expect(rows[1].classList.contains('selected')).toBe(true);
       expect(rows[0].classList.contains('selected')).toBe(false);
     });
@@ -416,13 +440,13 @@ describe('AccountsByAddressComponent', () => {
     it('is off by default', () => {
       expect(component.selectedAddressView()).toBe(false);
       expect(
-        spectator.query('.toggle-btn')?.getAttribute('aria-checked'),
+        hostEl.querySelector('.toggle-btn')?.getAttribute('aria-checked'),
       ).toBe('false');
     });
 
     it('shows every account and highlights the associated ones while off', () => {
       component.selectAddress(ADDRESS_TYPE_HOME);
-      spectator.detectChanges();
+      fixture.detectChanges();
 
       expect(component.visibleAccounts()).toEqual([
         {
@@ -437,16 +461,18 @@ describe('AccountsByAddressComponent', () => {
         },
       ]);
 
-      const rows = spectator.queryAll('.accounts-table tbody tr');
-      expect(rows).toHaveLength(mockAccounts.length);
+      const rows = hostEl.querySelectorAll<HTMLTableRowElement>(
+        '.accounts-table tbody tr',
+      );
+      expect(rows.length).toBe(mockAccounts.length);
       expect(rows[0].classList.contains('associated')).toBe(true);
       expect(rows[1].classList.contains('associated')).toBe(false);
     });
 
     it('filters the accounts table to the selected address when switched on (including invalid-marked account addresses)', () => {
       component.selectAddress(ADDRESS_TYPE_BUSINESS);
-      spectator.click('.toggle-btn');
-      spectator.detectChanges();
+      hostEl.querySelector<HTMLButtonElement>('.toggle-btn')?.click();
+      fixture.detectChanges();
 
       expect(component.selectedAddressView()).toBe(true);
       expect(component.visibleAccounts()).toEqual([
@@ -456,13 +482,15 @@ describe('AccountsByAddressComponent', () => {
           addressId: ADDRESS_TYPE_BUSINESS,
         },
       ]);
-      expect(spectator.queryAll('.accounts-table tbody tr')).toHaveLength(1);
+      expect(
+        hostEl.querySelectorAll('.accounts-table tbody tr').length,
+      ).toBe(1);
     });
 
     it('re-filters when a different address is selected while switched on', () => {
       component.toggleSelectedAddressView();
       component.selectAddress(ADDRESS_TYPE_HOME);
-      spectator.detectChanges();
+      fixture.detectChanges();
 
       expect(component.visibleAccounts()).toEqual([
         {
@@ -476,18 +504,18 @@ describe('AccountsByAddressComponent', () => {
     it('shows an empty state when no account uses the selected address', () => {
       component.toggleSelectedAddressView();
       component.selectAddress(ADDRESS_TYPE_MAILING);
-      spectator.detectChanges();
+      fixture.detectChanges();
 
-      expect(component.visibleAccounts()).toHaveLength(0);
-      expect(spectator.query('.accounts-table')).toBeNull();
-      expect(spectator.query('.no-accounts')).not.toBeNull();
+      expect(component.visibleAccounts().length).toBe(0);
+      expect(hostEl.querySelector('.accounts-table')).toBeNull();
+      expect(hostEl.querySelector('.no-accounts')).not.toBeNull();
     });
   });
 
   describe('navigation', () => {
     it('routes the back button to the accounts tab', () => {
       expect(
-        spectator.query('.navigation-buttons button')?.getAttribute('href'),
+        hostEl.querySelector('.navigation-buttons button')?.getAttribute('href'),
       ).toBeNull();
       expect(component.backRoute).toBe('/account');
     });
