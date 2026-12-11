@@ -577,3 +577,25 @@ BA वाली list में एक सवाल और जोड़ लीज
 
 
 
+////////
+
+
+"addressCC": {
+    "isAMLCompliant": false,
+    "isSuggestedAMLCompliant": true,
+    "mailableCheckResult": {
+        "reasonCode": "X",
+        "replyCode": "1004",
+        "replyCodeMessage": "Mailable address check validated with un-correctable Error"
+    },
+    "postalAddressCC": {
+        "cityName": "TORONTO",
+        "countryCode": "CAN",
+        "postalAreaCode": "M5E1E5",
+        "provStateCode": "ON",
+        "streetName": "YONGE ST",
+        "streetNumber": "1",
+        "unitDesignator": "APT",
+        "unitNumber": "1"
+    }
+}
