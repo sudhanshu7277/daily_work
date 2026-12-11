@@ -626,3 +626,29 @@ npm test -- address.facade address-validation
     addressCC: { mailableCheckResult: { replyCode: '1000' } },
   }),
 ),
+
+
+//लाइन 323 से 343 तक पूरा test हटाकर ये डालिए:
+
+it('maps the 1004 reason code to its translation key', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    of({
+      result: { code: '200', status: 'Success' },
+      addressCC: {
+        mailableCheckResult: {
+          replyCode: '1004',
+          reasonCode: 'H',
+          replyCodeMessage: 'The house number is invalid.',
+        },
+      },
+    }),
+  );
+
+  await expect(
+    firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+  ).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.HardValidation,
+    reason: 'addressValidationReasonH',
+  });
+});
+
