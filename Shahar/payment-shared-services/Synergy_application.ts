@@ -380,3 +380,18 @@ id="address-validation-dialog"
 "addressValidationUnavailableLine3": "Vérifiez l'adresse auprès du client avant de l'utiliser.",
 "addressValidationContinue": "Continuer",
 "addressValidationCancel": "Annuler",
+
+
+//दोनों json में ध्यान रखिए कि हर लाइन के आख़िर में comma हो। बस सबसे आख़िरी key के बाद comma नहीं होना चाहिए, वरना json टूट जाएगा।
+
+
+
+//// fr.json changes
+
+"L'adresse entrée n'est pas conforme aux normes de Postes Canada."
+
+
+Continue के लिए: "CONTINUER"
+
+Cancel के लिए: "ANNULER"
+
