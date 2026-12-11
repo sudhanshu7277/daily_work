@@ -616,3 +616,13 @@ npx jest address.facade address-validation
 //
 
 npm test -- address.facade address-validation
+
+
+//
+
+.mockReturnValue(
+  of({
+    result: { code: '200', status: 'Success' },
+    addressCC: { mailableCheckResult: { replyCode: '1000' } },
+  }),
+),
