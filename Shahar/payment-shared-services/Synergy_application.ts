@@ -1,122 +1,135 @@
-//address-validation-dialog.component.spec.ts
+//फ़ाइल: pages/business-address/business-address.component.spec.ts
+//Step 1: import
 
-//Step 1: imports
-
-//File ke sabse upar dekhiye ki ye imports pehle se hain ya nahi. Jo nahi hain, sirf 
-// wahi jodiye. Do baar import karne par error aayega.
-
-import { AddressValidationDialogComponent } from './address-validation-dialog.component';
-import {
-  AddressValidationChoice,
-  AddressValidationOutcomeKind,
-  type AddressValidationOutcome,
-} from '../../core/models/address-validation.model';
-import type { Address } from '../../core/models/address.model';
+//लाइन 18 से 24 वाले import में, जो '../../core/models/address.model' से आता है, ADDRESS_TYPE_BUSINESS के नीचे ये एक नाम जोड़िए:
 
 
-//Step 2: naye tests
-
-// File ke bilkul aakhir mein, aakhri }); ke baad, ye poora block paste kijiye. Ye ek alag describe hai:
+POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
 
 
-describe('AddressValidationDialogComponent – CCAGILE-21106 logic', () => {
-  let component: AddressValidationDialogComponent;
-  const entered = { city: 'KINGSTON' } as Address;
-  const suggested = { city: 'TORONTO' } as Address;
+//Step 2: नए tests
 
-  const unavailable: AddressValidationOutcome = {
-    kind: AddressValidationOutcomeKind.SystemUnavailable,
-    address: entered,
+// लाइन 185 पर 'does not save until the user accepts a suggested address' वाला test }); 
+// से ख़त्म होता है। उसके ठीक नीचे, और लाइन 187 के it('accepts a suggestion that only changes case… से पहले, ये पूरा block डालिए:
+
+
+describe('CCAGILE-21106 validation choices', () => {
+  const entered: Address = {
+    addressType: ADDRESS_TYPE_BUSINESS,
+    country: 'CA',
+    streetNumber: '10',
+    streetName: 'Queen St W',
+    city: 'Toronto',
+    province: 'ON',
+    canadianPostalCode: 'M5H2N2',
   };
-  const hard: AddressValidationOutcome = {
-    kind: AddressValidationOutcomeKind.HardValidation,
-    address: entered,
-    reason: 'addressValidationReasonP',
-  };
-  const hardWithSuggestion: AddressValidationOutcome = {
-    kind: AddressValidationOutcomeKind.HardValidation,
-    address: entered,
-    reason: '',
-    suggestedAddress: suggested,
-  };
-  const suggestion: AddressValidationOutcome = {
-    kind: AddressValidationOutcomeKind.Suggestion,
-    address: entered,
-    suggestedAddress: suggested,
+  const suggested: Address = {
+    ...entered,
+    streetNumber: '1',
+    streetName: 'Yonge St',
+    canadianPostalCode: 'M5E1E5',
   };
 
-  beforeEach(() => {
-    component = new AddressValidationDialogComponent();
+  function saveWithOutcome(outcome: AddressValidationOutcome) {
+    const facade = TestBed.inject(AddressFacade);
+    jest.spyOn(facade, 'getActivePartyContext').mockReturnValue({
+      partyId: 'E123',
+      partyType: EnumPartyType.Person,
+    });
+    jest
+      .spyOn(facade, 'validateAddressAndContinue')
+      .mockImplementation((_address, continuation) => continuation(outcome));
+    const saveSpy = jest
+      .spyOn(facade, 'createAddressAfterValidation')
+      .mockReturnValue(NEVER);
+
+    component.pageMode = 'newAddress';
+    component.activeForm.patchValue(entered);
+    expect(component.activeForm.valid).toBe(true);
+
+    component.onSave();
+    return saveSpy;
+  }
+
+  it('saves the unavailable-marked address when the user continues on 1005', () => {
+    const saveSpy = saveWithOutcome({
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: {
+        ...entered,
+        postalManagementVerificationCode: POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+      },
+    });
+
+    expect(component.addressValidationPrompt()).toMatchObject({
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+    });
+    expect(saveSpy).not.toHaveBeenCalled();
+
+    component.onAddressValidationChoice(AddressValidationChoice.Continue);
+
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        streetNumber: '10',
+        postalManagementVerificationCode: POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+      }),
+      expect.objectContaining({ partyId: 'E123' }),
+      [],
+    );
   });
 
-  describe('unavailablePrompt', () => {
-    it('returns the prompt for a SystemUnavailable outcome', () => {
-      component.prompt = unavailable;
-      expect(component.unavailablePrompt).toBe(unavailable);
+  it('does not save when the user cancels the unavailable prompt', () => {
+    const saveSpy = saveWithOutcome({
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: entered,
     });
 
-    it.each([hard, suggestion, null])('returns null for other prompts', prompt => {
-      component.prompt = prompt;
-      expect(component.unavailablePrompt).toBeNull();
-    });
+    component.onAddressValidationChoice(AddressValidationChoice.Cancel);
+
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(component.addressValidationPrompt()).toBeNull();
   });
 
-  describe('modalTitleKey', () => {
-    it('uses the unavailable title for SystemUnavailable', () => {
-      component.prompt = unavailable;
-      expect(component.modalTitleKey).toBe('addressValidationUnavailableTitle');
+  it('saves the suggested address when the user accepts an X (ExtraInfoFound) prompt', () => {
+    const saveSpy = saveWithOutcome({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reason: '',
+      suggestedAddress: suggested,
     });
 
-    it('uses the suggestion title for a Suggestion', () => {
-      component.prompt = suggestion;
-      expect(component.modalTitleKey).toBe('addressValidationSuggestionTitle');
+    expect(component.addressValidationPrompt()).toMatchObject({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      suggestedAddress: expect.anything(),
     });
 
-    it.each([hard, hardWithSuggestion])('uses the hard title for HardValidation', prompt => {
-      component.prompt = prompt;
-      expect(component.modalTitleKey).toBe('addressValidationHardTitle');
-    });
+    component.onAddressValidationChoice(AddressValidationChoice.UseSuggested);
+
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ streetNumber: '1', streetName: 'Yonge St' }),
+      expect.objectContaining({ partyId: 'E123' }),
+      [],
+    );
   });
 
-  describe('hardValidationPrompt', () => {
-    it('exposes the reason key for a 1004 subcode', () => {
-      component.prompt = hard;
-      expect(component.hardValidationPrompt?.reason).toBe('addressValidationReasonP');
-      expect(component.hardValidationPrompt?.suggestedAddress).toBeUndefined();
+  it('saves the entered address when the user overrides an X prompt', () => {
+    const saveSpy = saveWithOutcome({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reason: '',
+      suggestedAddress: suggested,
     });
 
-    it('exposes the suggested address for reason code X', () => {
-      component.prompt = hardWithSuggestion;
-      expect(component.hardValidationPrompt?.suggestedAddress).toBe(suggested);
-    });
-  });
+    component.onAddressValidationChoice(AddressValidationChoice.Override);
 
-  describe('choices', () => {
-    it.each([
-      AddressValidationChoice.Continue,
-      AddressValidationChoice.Cancel,
-      AddressValidationChoice.UseSuggested,
-    ])('emits %s when selected', choice => {
-      const emitted: AddressValidationChoice[] = [];
-      component.choice.subscribe(value => emitted.push(value));
-
-      component.select(choice);
-
-      expect(emitted).toEqual([choice]);
-    });
-
-    it('emits Cancel when the modal is closed without a choice', () => {
-      const emitted: AddressValidationChoice[] = [];
-      component.choice.subscribe(value => emitted.push(value));
-
-      component.onModalClosed();
-
-      expect(emitted).toEqual([AddressValidationChoice.Cancel]);
-    });
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ streetNumber: '10', streetName: 'Queen St W' }),
+      expect.objectContaining({ partyId: 'E123' }),
+      [],
+    );
   });
 });
 
 
+////
 
-
-
+npx jest business-address
