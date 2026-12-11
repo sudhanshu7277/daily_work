@@ -388,10 +388,16 @@ id="address-validation-dialog"
 
 //// fr.json changes
 
-"L'adresse entrée n'est pas conforme aux normes de Postes Canada."
+"L'adresse entrée n'est pas conforme aux normes de Postes Canada"
 
 
 Continue के लिए: "CONTINUER"
 
 Cancel के लिए: "ANNULER"
+
+//यही जगह है। लाइन 751 पर, यानी 750 वाले "}" के ठीक बाद और 752 वाले "return of(" से पहले, ये block डालिए:
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+  return of(choice === AddressValidationChoice.Continue ? outcome.address : null);
+}
 
