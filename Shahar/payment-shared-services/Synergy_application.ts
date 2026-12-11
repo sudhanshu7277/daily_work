@@ -652,3 +652,156 @@ it('maps the 1004 reason code to its translation key', async () => {
   });
 });
 
+
+
+
+
+
+
+
+
+
+
+////////////////////////////////////////////////////////////////////////////
+
+//File: src/app/core/facades/address.facade.spec.ts
+//Step 1: import
+
+//File ke sabse upar wale imports mein ye line jodiye:
+
+
+import { POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE } from '../models/address.model';
+
+
+//Path wahi rakhiye jo address.facade.ts mein POSTAL_MANAGEMENT_VERIFICATION_CODE_FOREIGN ke import mein hai. facades folder se models folder ../models/ hi hona chahiye. Agar laal line aaye, to facade wala path copy kar lijiye.
+
+//Step 2: naye tests
+
+//Ctrl+F karke ye dhoondhiye:
+
+it('marks a Foreign reply without prompting for a postal correction'
+
+
+
+//Iske theek upar, yaani 1004 wale test ke band hone wale }); ke baad, ye poora block paste kijiye:
+
+it.each(['Q', 'N', ''])(
+  'shows only the title and review line for an unknown 1004 reason code "%s"',
+  async reasonCode => {
+    partyContactPointService.validatePostalAddressCc.mockReturnValue(
+      of({
+        result: { code: '200', status: 'Success' },
+        addressCC: { mailableCheckResult: { replyCode: '1004', reasonCode } },
+      }),
+    );
+
+    await expect(
+      firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+    ).resolves.toMatchObject({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      reason: '',
+    });
+  },
+);
+
+it('returns the suggested address for 1004 with reason code X', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    of({
+      result: { code: '200', status: 'Success' },
+      addressCC: {
+        mailableCheckResult: { replyCode: '1004', reasonCode: 'X' },
+        postalAddressCC: {
+          cityName: 'TORONTO',
+          countryCode: 'CAN',
+          postalAreaCode: 'M5E1E5',
+          provStateCode: 'ON',
+          streetName: 'YONGE ST',
+          streetNumber: '1',
+        },
+      },
+    }),
+  );
+
+  const outcome = await firstValueFrom(
+    facade.validateAddressAndContinue(changedHome, result => of(result)),
+  );
+
+  expect(outcome).toMatchObject({
+    kind: AddressValidationOutcomeKind.HardValidation,
+    reason: '',
+    suggestedAddress: expect.anything(),
+  });
+});
+
+it('falls back to the generic 1004 message when X comes without a suggested address', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    of({
+      result: { code: '200', status: 'Success' },
+      addressCC: { mailableCheckResult: { replyCode: '1004', reasonCode: 'X' } },
+    }),
+  );
+
+  const outcome = await firstValueFrom(
+    facade.validateAddressAndContinue(changedHome, result => of(result)),
+  );
+
+  expect(outcome).toMatchObject({
+    kind: AddressValidationOutcomeKind.HardValidation,
+    reason: '',
+  });
+  expect(outcome).not.toHaveProperty('suggestedAddress');
+});
+
+it('marks the address unavailable for 1005', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    of({
+      result: { code: '200', status: 'Success' },
+      addressCC: { mailableCheckResult: { replyCode: '1005' } },
+    }),
+  );
+
+  await expect(
+    firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+  ).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+    address: {
+      postalManagementVerificationCode: POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+    },
+  });
+});
+
+it('treats an empty reply as unavailable and marks the address', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    of({ result: { code: '200', status: 'Success' } }),
+  );
+
+  await expect(
+    firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+  ).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+    address: {
+      postalManagementVerificationCode: POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+    },
+  });
+});
+
+it.each(['1006', '1007'])(
+  'shows the unavailable prompt for %s without marking the address',
+  async replyCode => {
+    partyContactPointService.validatePostalAddressCc.mockReturnValue(
+      of({
+        result: { code: '200', status: 'Success' },
+        addressCC: { mailableCheckResult: { replyCode } },
+      }),
+    );
+
+    const outcome = await firstValueFrom(
+      facade.validateAddressAndContinue(changedHome, result => of(result)),
+    );
+
+    expect(outcome).toMatchObject({ kind: AddressValidationOutcomeKind.SystemUnavailable });
+    expect((outcome as { address: { postalManagementVerificationCode?: string } })
+      .address.postalManagementVerificationCode,
+    ).not.toBe(POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE);
+  },
+);
