@@ -1,523 +1,382 @@
-//1. src/app/core/utils/related-accounts.util.ts (Add 
-// includeInvalid option)Update FindAccountAddressMatchOptions, '
-// findAccountsSharingAddress, and findAccountAddressMatches (lines 142–196):   
+// नीचे फ़ाइल के हिसाब से सारे बदलाव हैं। ये पिछले सारे code की जगह लेते हैं।
+
+//तीन फ़ाइलें छोटी हैं, उन्हें पूरा बदलना है, तो वहाँ लाइन नंबर की गड़बड़ नहीं होगी। Facade बड़ी है, 
+// उसमें लाइन नंबर दिए हैं। Facade में नीचे से ऊपर की तरह बदलाव कीजिए, ताकि ऊपर वाले लाइन नंबर न खिसकें।
+
+//फ़ाइल 1: core/models/address-validation.model.ts
+
+//पूरी फ़ाइल, लाइन 1 से 40, इससे बदल दीजिए:
 
 
-export interface FindAccountAddressMatchOptions {
-  includeInvalid?: boolean;
+import type { Address } from './address.model';
+
+export enum AddressValidationReplyCode {
+  Valid = '1000',
+  MinorCorrections = '1001',
+  InvalidAddress = '1002',
+  ForeignAddress = '1003',
+  UncorrectableAddress = '1004',
+  SystemUnavailable = '1005',
+  GeneralError = '1006',
+  SystemError = '1007',
 }
 
-export function findAccountsSharingAddress(
-  address: Address | null | undefined,
-  accounts: readonly Account[],
-  options?: FindAccountAddressMatchOptions,
-): Account[] {
-  const matches = findAccountAddressMatches(address, accounts, options);
-  return accounts.filter(account => matches.some(match => match.account === account));
+export enum AddressValidationChoice {
+  UseSuggested = 'useSuggested',
+  UseMyAddress = 'useMyAddress',
+  Override = 'override',
+  Return = 'return',
+  Cancel = 'cancel',
+  Continue = 'continue',
 }
 
-export function findAccountAddressMatches(
-  address: Address | null | undefined,
-  accounts: readonly Account[],
-  options?: FindAccountAddressMatchOptions,
-): AccountAddressMatch[] {
-  // ... keep lines 160-189 unchanged ...
+export enum AddressValidationOutcomeKind {
+  Continue = 'CONTINUE',
+  Suggestion = 'SUGGESTION',
+  HardValidation = 'HARD_VALIDATION',
+  SystemUnavailable = 'SYSTEM_UNAVAILABLE',
+}
 
-  for (const { kind, value } of candidates) {
-    if (!options?.includeInvalid && isMarkedInvalid(value)) {
-      console.log(`[address-match] skip account=${account.id} number=${account.number} kind=${kind} reason=already invalid label="${value.label}"`); // DEBUG
-      continue;
+export enum AddressValidationErrorCode {
+  ChoiceRequired = 'ADDRESS_VALIDATION_CHOICE_REQUIRED',
+}
+
+export type AddressValidationOutcome =
+  | { kind: AddressValidationOutcomeKind.Continue; address: Address }
+  | {
+      kind: AddressValidationOutcomeKind.Suggestion;
+      address: Address;
+      suggestedAddress: Address;
     }
+  | { kind: AddressValidationOutcomeKind.HardValidation; address: Address; reason: string }
+  | { kind: AddressValidationOutcomeKind.SystemUnavailable; address: Address };
 
-    // ... keep lines 196-220 unchanged ...
+const REASON_KEY_PREFIX = 'addressValidationReason';
+const KNOWN_REASON_CODES = ['Z', 'D', 'H', 'B', 'P', 'M', 'R'];
 
-
-//2. src/app/pages/accounts-by-address/accounts-by-address.component.ts (Fixes NG8 + passes { includeInvalid: true })
-
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { RouterModule } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
-
-import {
-  ADDRESS_TYPE_ACCOUNT,
-  ADDRESS_TYPE_BUSINESS,
-  ADDRESS_TYPE_HOME,
-  ADDRESS_TYPE_LOCAL_OFFICE,
-  ADDRESS_TYPE_MAILING,
-  ADDRESS_TYPE_PHYSICAL,
-  type Address,
-  type AddressType,
-} from '../../core/models/address.model';
-import { AddressFacade } from '../../core/facades/address.facade';
-import { AccountFacade } from '../../core/facades/account.facade';
-import { type AccountRow, type AddressRow } from '../../core/models/account.model';
-import { findAccountsSharingAddress } from '../../core/utils/related-accounts.util';
-
-const ADDRESS_TYPE_LABELS: Record<AddressType, string> = {
-  [ADDRESS_TYPE_HOME]: 'Home',
-  [ADDRESS_TYPE_BUSINESS]: 'Business',
-  [ADDRESS_TYPE_MAILING]: 'Mailing',
-  [ADDRESS_TYPE_ACCOUNT]: 'Account',
-  [ADDRESS_TYPE_LOCAL_OFFICE]: 'Local Office',
-  [ADDRESS_TYPE_PHYSICAL]: 'Physical',
-};
-
-function formatAddress(addr: Address): string {
-  const parts: string[] = [];
-
-  const street = [addr.streetNumber, addr.streetName]
-    .filter(Boolean)
-    .join(' ')
-    .trim();
-  if (street) parts.push(street);
-
-  const cityProv = [addr.city, addr.province || addr.state]
-    .filter(Boolean)
-    .join(', ');
-  if (cityProv) parts.push(cityProv);
-
-  const postal =
-    addr.country === 'CA'
-      ? addr.canadianPostalCode
-      : addr.country === 'US'
-        ? addr.usZipCode
-        : addr.internationalPostalCode;
-  if (postal) parts.push(postal);
-
-  if (addr.country) parts.push(addr.country);
-
-  return parts.join(' ');
+/** 1004 के reasonCode से translation key; unknown हो तो '' (तब सिर्फ़ title + review दिखेगा) */
+export function getAddressValidationReasonKey(reasonCode?: string | null): string {
+  const code = (reasonCode ?? '').trim().toUpperCase();
+  return KNOWN_REASON_CODES.includes(code) ? `${REASON_KEY_PREFIX}${code}` : '';
 }
 
-function toAddressRow(addr: Address): AddressRow {
+
+//फ़ाइल 2: core/facades/address.facade.ts
+
+//पहले, VS Code में POSTAL_MANAGEMENT_VERIFICATION_CODE_ सर्च कीजिए। ये देखना है कि "unavailable" 
+// वाला constant है या नहीं, और उसका असली नाम क्या है। नीचे मैंने POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE
+//  लिखा है। असली नाम अलग हो तो वही लगाइए। अगर constant है ही नहीं, तो मुझे बताइए, उसकी value MD फ़ाइल से लेंगे।
+
+//कदम A: लाइन 1010। ये लाइन है return { kind: AddressValidationOutcomeKind.Continue, address };। 
+// इसे वैसे ही रहने दीजिए, बस इसके ठीक ऊपर, लाइन 1009 के बाद, ये डालिए:
+
+
+const isUnavailable =
+!replyCode ||
+replyCode === AddressValidationReplyCode.SystemUnavailable ||
+replyCode === AddressValidationReplyCode.GeneralError ||
+replyCode === AddressValidationReplyCode.SystemError;
+
+if (isUnavailable) {
+// 1005 और खाली जवाब: Continue पर पता "unavailable" स्टेटस के साथ जाएगा
+const markUnavailable =
+  !replyCode || replyCode === AddressValidationReplyCode.SystemUnavailable;
+return {
+  kind: AddressValidationOutcomeKind.SystemUnavailable,
+  address: markUnavailable
+    ? {
+        ...address,
+        postalManagementVerificationCode:
+          POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+      }
+    : address,
+};
+}
+
+
+//कदम B: लाइन 984 से 993 हटाइए, यानी if (output && replyCode === ...UncorrectableAddress) 
+// { से लेकर उसके बंद होने वाले } तक। उनकी जगह ये डालिए:
+
+
+if (output && replyCode === AddressValidationReplyCode.UncorrectableAddress) {
   return {
-    id: addr.addressType,
-    type: ADDRESS_TYPE_LABELS[addr.addressType] ?? addr.addressType,
-    address: formatAddress(addr),
+    kind: AddressValidationOutcomeKind.HardValidation,
+    address,
+    reason: getAddressValidationReasonKey(output.mailableCheckResult?.reasonCode),
   };
 }
 
-@Component({
-  selector: 'app-accounts-by-address',
-  imports: [RouterModule, TranslateModule],
-  templateUrl: './accounts-by-address.component.html',
-  styleUrl: './accounts-by-address.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-})
-export class AccountsByAddressComponent implements OnInit {
-  private readonly addressFacade = inject(AddressFacade);
-  private readonly accountFacade = inject(AccountFacade);
 
-  readonly backRoute = '/account';
-
-  private readonly rawAddresses = computed(() =>
-    this.addressFacade.addresses().filter(addr => Boolean(formatAddress(addr))),
-  );
-
-  private readonly addressRows = computed<AddressRow[]>(() =>
-    this.rawAddresses().map(toAddressRow),
-  );
-
-  /** Plain array getter so @for (row of addresses; track row.id) in HTML works without changes. */
-  get addresses(): AddressRow[] {
-    return this.addressRows();
-  }
-
-  private readonly userSelectedAddressId = signal<string | null>(null);
-
-  readonly selectedAddressId = computed<string>(() => {
-    const explicit = this.userSelectedAddressId();
-    const rows = this.addressRows();
-    if (explicit && rows.some(r => r.id === explicit)) {
-      return explicit;
-    }
-    return rows[0]?.id ?? '';
-  });
-
-  readonly selectedAddressView = signal<boolean>(false);
-
-  private readonly selectedRawAddress = computed<Address | undefined>(() => {
-    const selectedId = this.selectedAddressId();
-    return this.rawAddresses().find(addr => addr.addressType === selectedId);
-  });
-
-  private readonly associatedAccountIds = computed<Set<string>>(() => {
-    const selectedAddr = this.selectedRawAddress();
-    if (!selectedAddr) return new Set<string>();
-
-    const matchingAccounts = findAccountsSharingAddress(
-      selectedAddr,
-      this.accountFacade.accounts(),
-      { includeInvalid: true },
-    );
-    return new Set(matchingAccounts.map(acc => acc.id));
-  });
-
-  private readonly accounts = computed<AccountRow[]>(() => {
-    const associatedIds = this.associatedAccountIds();
-    const selectedId = this.selectedAddressId();
-
-    return this.accountFacade.accounts().map(acc => ({
-      accountType: acc.type,
-      accountNumber: acc.number,
-      addressId: associatedIds.has(acc.id) ? selectedId : '',
-    }));
-  });
-
-  readonly visibleAccounts = computed<AccountRow[]>(() =>
-    this.selectedAddressView()
-      ? this.accounts().filter(account => Boolean(account.addressId))
-      : this.accounts(),
-  );
-
-  ngOnInit(): void {
-    this.accountFacade.retrieveAccounts().subscribe();
-  }
-
-  selectAddress(addressId: string): void {
-    this.userSelectedAddressId.set(addressId);
-  }
-
-  toggleSelectedAddressView(): void {
-    this.selectedAddressView.update(isOn => !isOn);
-  }
-
-  isAssociated(account: AccountRow): boolean {
-    return Boolean(account.addressId) && account.addressId === this.selectedAddressId();
-  }
-}
+//कदम C: फ़ाइल के सबसे ऊपर, imports में। जो import '../models/address-validation.model' से आ रहा है, 
+// उसकी list में getAddressValidationReasonKey जोड़ दीजिए। और जहाँ से POSTAL_MANAGEMENT_VERIFICATION_CODE_FOREIGN
+//  import हो रहा है, उसी लाइन में unavailable वाला constant भी जोड़िए।
 
 
+//फ़ाइल 3: components/address-validation-dialog/address-validation-dialog.component.ts
 
-////// LATEST CHANGES
-
-
-// Yes, that is the exact and only body change inside findAccountAddressMatches 
-// — specifically line 188 in your editor (if (isMarkedInvalid(value)) 
-// { becomes if (!options?.includeInvalid && isMarkedInvalid(value)) {).   
-// Here is the complete checklist of every line to change in src/app/core/utils/related-accounts.util.ts: 
-//   Add the options interface right above findAccountsSharingAddress:   
+//पूरी फ़ाइल, लाइन 1 से 93, इससे बदल दीजिए:
 
 
-export interface FindAccountAddressMatchOptions {
-  includeInvalid?: boolean;
-}
-
-
-//Update findAccountsSharingAddress signature and call to pass options through:   
-
-
-export function findAccountsSharingAddress(
-  address: Address | null | undefined,
-  accounts: readonly Account[],
-  options?: FindAccountAddressMatchOptions,
-): Account[] {
-  const matches = findAccountAddressMatches(address, accounts, options);
-  return accounts.filter(account => matches.some(match => match.account === account));
-}
-
-
-//Update findAccountAddressMatches signature to accept options?: FindAccountAddressMatchOptions:   
-
-export function findAccountAddressMatches(
-  address: Address | null | undefined,
-  accounts: readonly Account[],
-  options?: FindAccountAddressMatchOptions,
-): AccountAddressMatch[] {
-
-
-  //Update line 188 inside for (const { kind, value } of candidates):   
-
-  if (!options?.includeInvalid && isMarkedInvalid(value)) {
-
-
-
-    // spec file accounts-by-address.component.spec.ts
-
-
-    import { Pipe, type PipeTransform, signal } from '@angular/core';
-import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
-import { of } from 'rxjs';
-
-import { AccountFacade } from '../../core/facades/account.facade';
-import { AddressFacade } from '../../core/facades/address.facade';
-import { type Account } from '../../core/models/account.model';
+import { ButtonComponent, ModalComponent } from '@abacus/ng';
+import { CommonModule } from '@angular/common';
 import {
-  ADDRESS_TYPE_BUSINESS,
-  ADDRESS_TYPE_HOME,
-  ADDRESS_TYPE_MAILING,
-  type Address,
-} from '../../core/models/address.model';
-import { AccountsByAddressComponent } from './accounts-by-address.component';
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
 
-@Pipe({
-  name: 'translate',
+import { DELIVERY_METHODS, INSTALLATION_TYPES } from '../../core/mappers/address.code-map';
+import {
+  AddressValidationChoice,
+  AddressValidationOutcomeKind,
+  type AddressValidationOutcome,
+} from '../../core/models/address-validation.model';
+import type { Address } from '../../core/models/address.model';
+
+@Component({
   standalone: true,
+  selector: 'app-address-validation-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, ModalComponent, ButtonComponent, TranslateModule],
+  templateUrl: './address-validation-dialog.component.html',
+  styleUrl: './address-validation-dialog.component.scss',
 })
-class MockTranslatePipe implements PipeTransform {
-  transform(key: string): string {
-    return `Mocked: ${key}`;
+export class AddressValidationDialogComponent {
+  @Input() prompt: AddressValidationOutcome | null = null;
+  @Output() readonly choice = new EventEmitter<AddressValidationChoice>();
+
+  @ViewChild('validationModal') private validationModal?: ModalComponent;
+
+  readonly choices = AddressValidationChoice;
+  private choiceOnClose: AddressValidationChoice | null = null;
+
+  get suggestionPrompt(): Extract<
+    AddressValidationOutcome,
+    { kind: AddressValidationOutcomeKind.Suggestion }
+  > | null {
+    return this.prompt?.kind === AddressValidationOutcomeKind.Suggestion ? this.prompt : null;
+  }
+
+  get hardValidationPrompt(): Extract<
+    AddressValidationOutcome,
+    { kind: AddressValidationOutcomeKind.HardValidation }
+  > | null {
+    return this.prompt?.kind === AddressValidationOutcomeKind.HardValidation ? this.prompt : null;
+  }
+
+  get unavailablePrompt(): Extract<
+    AddressValidationOutcome,
+    { kind: AddressValidationOutcomeKind.SystemUnavailable }
+  > | null {
+    return this.prompt?.kind === AddressValidationOutcomeKind.SystemUnavailable
+      ? this.prompt
+      : null;
+  }
+
+  get modalTitleKey(): string {
+    if (this.suggestionPrompt) return 'addressValidationSuggestionTitle';
+    if (this.unavailablePrompt) return 'addressValidationUnavailableTitle';
+    return 'addressValidationHardTitle';
+  }
+
+  ngOnChanges(): void {
+    if (this.prompt) {
+      queueMicrotask(() => this.validationModal?.open());
+    }
+  }
+
+  addressText(address: Address): string {
+    const street = [address.streetNumber, address.streetName].filter(Boolean).join(' ');
+    const unit = [address.unitType, address.unitNumber].filter(Boolean).join(' ');
+    const region = address.province || address.state || address.region;
+    const postalCode = address.canadianPostalCode || address.usZipCode;
+    return [street, unit, address.city, region, postalCode].filter(Boolean).join(', ');
+  }
+
+  deliveryMethodKey(value?: string): string {
+    return DELIVERY_METHODS.find(method => method.value === value)?.key ?? value ?? '';
+  }
+
+  installationTypeKey(value?: string): string {
+    return INSTALLATION_TYPES.find(type => type.value === value)?.key ?? value ?? '';
+  }
+
+  select(choice: AddressValidationChoice): void {
+    this.choiceOnClose = choice;
+    this.validationModal?.close();
+    if (!this.validationModal) {
+      this.choice.emit(choice);
+      this.choiceOnClose = null;
+    }
+  }
+
+  onModalClosed(): void {
+    this.choice.emit(this.choiceOnClose ?? AddressValidationChoice.Cancel);
+    this.choiceOnClose = null;
   }
 }
 
-describe('AccountsByAddressComponent', () => {
-  let fixture: ComponentFixture<AccountsByAddressComponent>;
-  let component: AccountsByAddressComponent;
-  let hostEl: HTMLElement;
 
-  const addressesSignal = signal<Address[]>([]);
-  const accountsSignal = signal<Account[]>([]);
-  let retrieveAccountsSpy: jasmine.Spy | jest.Mock;
+//इसमें सिर्फ़ दो चीज़ें नई हैं: unavailablePrompt getter, और modalTitleKey में unavailable वाली एक लाइन। बाकी सब 
+// वैसा ही है जैसा पहले था। फिर भी paste करने के बाद अपनी फ़ाइल से एक बार मिला लीजिए, क्योंकि ये मैंने स्क्रीनशॉट से पढ़कर लिखा है।
 
-  const mockHomeAddress: Address = {
-    addressType: ADDRESS_TYPE_HOME,
-    streetNumber: '123',
-    streetName: 'Main St',
-    city: 'Toronto',
-    province: 'ON',
-    canadianPostalCode: 'M5V 1A1',
-    country: 'CA',
-    countryName: 'Canada',
-  } as Address;
 
-  const mockBusinessAddress: Address = {
-    addressType: ADDRESS_TYPE_BUSINESS,
-    streetNumber: '456',
-    streetName: 'King St W',
-    city: 'Toronto',
-    province: 'ON',
-    canadianPostalCode: 'M5V 2B2',
-    country: 'CA',
-    countryName: 'Canada',
-  } as Address;
+//फ़ाइल 4: components/address-validation-dialog/address-validation-dialog.component.html
 
-  const mockMailingAddress: Address = {
-    addressType: ADDRESS_TYPE_MAILING,
-    streetNumber: '789',
-    streetName: 'Queen St E',
-    city: 'Toronto',
-    province: 'ON',
-    canadianPostalCode: 'M4M 1H6',
-    country: 'CA',
-    countryName: 'Canada',
-  } as Address;
+//पूरी फ़ाइल, लाइन 1 से 96, इससे बदल दीजिए:
 
-  const mockAddresses: Address[] = [
-    mockHomeAddress,
-    mockBusinessAddress,
-    mockMailingAddress,
-  ];
 
-  const mockHomeAccount = {
-    id: 'acc-1',
-    number: '1001-234',
-    type: 'Chequing',
-    addresses: [
-      {
-        streetNumber: '123',
-        streetName: 'Main St',
-        city: 'Toronto',
-        province: 'ON',
-        postalCode: 'M5V 1A1',
-        country: 'CA',
-        isValid: true,
-      },
-    ],
-  } as unknown as Account;
+<aba-modal
+#validationModal
+id="address-validation-dialog"
+[showModal]="!!prompt"
+[modalTitle]="modalTitleKey | translate"
+(modalClosed)="onModalClosed()"
+>
+<div modalContent>
+  @if (suggestionPrompt; as prompt) {
+    <div class="address-comparison">
+      <div class="address-comparison__address">
+        <p class="body-2 address-comparison__heading">
+          {{ 'addressValidationSuggested' | translate: { address: '' } }}
+        </p>
+        <p class="body-2 address-comparison__value">{{ addressText(prompt.suggestedAddress) }}</p>
+        <ng-container
+          *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: prompt.suggestedAddress }"
+        ></ng-container>
+      </div>
+      <div class="address-comparison__address">
+        <p class="body-2 address-comparison__heading">
+          {{ 'addressValidationEntered' | translate: { address: '' } }}
+        </p>
+        <p class="body-2 address-comparison__value">{{ addressText(prompt.address) }}</p>
+        <ng-container
+          *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: prompt.address }"
+        ></ng-container>
+      </div>
+    </div>
+    <p class="body-2 address-comparison__message">
+      {{ 'addressValidationSuggestionMessage' | translate }}
+    </p>
+  } @else if (unavailablePrompt) {
+    <p class="body-2">{{ 'addressValidationUnavailableLine2' | translate }}</p>
+    <p class="body-2">{{ 'addressValidationUnavailableLine3' | translate }}</p>
+  } @else {
+    @if (hardValidationPrompt; as hardPrompt) {
+      @if (hardPrompt.reason) {
+        <p class="body-2">{{ hardPrompt.reason | translate }}</p>
+      }
+      <p class="body-2">{{ 'addressValidationHardReview' | translate }}</p>
+    }
+  }
+</div>
+<ng-container modalFooter>
+  @if (suggestionPrompt) {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationUseMyAddress' | translate"
+      (btnClick)="select(choices.UseMyAddress)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      [label]="'addressValidationUseSuggested' | translate"
+      (btnClick)="select(choices.UseSuggested)"
+    ></aba-button>
+  } @else if (unavailablePrompt) {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationCancel' | translate"
+      (btnClick)="select(choices.Cancel)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      [label]="'addressValidationContinue' | translate"
+      (btnClick)="select(choices.Continue)"
+    ></aba-button>
+  } @else {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationReturn' | translate"
+      (btnClick)="select(choices.Return)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      [label]="'addressValidationOverride' | translate"
+      (btnClick)="select(choices.Override)"
+    ></aba-button>
+  }
+</ng-container>
+</aba-modal>
 
-  const mockBusinessAccount = {
-    id: 'acc-2',
-    number: '2002-567',
-    type: 'Savings',
-    addresses: [
-      {
-        streetNumber: '456',
-        streetName: 'King St W',
-        city: 'Toronto',
-        province: 'ON',
-        postalCode: 'M5V 2B2',
-        country: 'CA',
-        isValid: false,
-      },
-    ],
-  } as unknown as Account;
+<ng-template #deliveryAndInstallation let-address>
+<div class="address-comparison__details">
+  @if (address.deliveryMethod) {
+    <p class="body-2">
+      {{ 'deliveryMethod' | translate }}: {{ deliveryMethodKey(address.deliveryMethod) | translate }}
+    </p>
+  }
+  @if (address.deliveryDetails) {
+    <p class="body-2">{{ 'deliveryDetails' | translate }}: {{ address.deliveryDetails }}</p>
+  }
+  @if (address.installationType) {
+    <p class="body-2">
+      {{ 'installationType' | translate }}: {{ installationTypeKey(address.installationType) | translate }}
+    </p>
+  }
+  @if (address.installationIdentifier) {
+    <p class="body-2">{{ 'installationDetails' | translate }}: {{ address.installationIdentifier }}</p>
+  }
+  @if (address.installationName) {
+    <p class="body-2">{{ 'installationName' | translate }}: {{ address.installationName }}</p>
+  }
+</div>
+</ng-template>
 
-  const mockAccounts: Account[] = [mockHomeAccount, mockBusinessAccount];
 
-  beforeEach(async () => {
-    addressesSignal.set(mockAddresses);
-    accountsSignal.set(mockAccounts);
+//इसमें बदला सिर्फ़ इतना है। Hard वाले हिस्से में अब API का मैसेज नहीं, reasonCode वाली लाइन translate होकर दिखेगी। 
+// पुराना unknownReason template हटा दिया है। और unavailable के लिए नया content और Cancel/Continue वाले बटन जुड़ गए हैं।
 
-    const retrieveFn = () => of(void 0);
-    retrieveAccountsSpy =
-      typeof jest !== 'undefined'
-        ? jest.fn(retrieveFn)
-        : jasmine.createSpy('retrieveAccounts').and.callFake(retrieveFn);
 
-    await TestBed.configureTestingModule({
-      imports: [AccountsByAddressComponent],
-      providers: [
-        provideRouter([]),
-        {
-          provide: AddressFacade,
-          useValue: {
-            addresses: addressesSignal,
-          },
-        },
-        {
-          provide: AccountFacade,
-          useValue: {
-            accounts: accountsSignal,
-            retrieveAccounts: retrieveAccountsSpy,
-          },
-        },
-      ],
-    })
-      .overrideComponent(AccountsByAddressComponent, {
-        remove: { imports: [TranslatePipe] },
-        add: { imports: [MockTranslatePipe] },
-      })
-      .compileComponents();
+//फ़ाइल 5: en.json
 
-    fixture = TestBed.createComponent(AccountsByAddressComponent);
-    component = fixture.componentInstance;
-    hostEl = fixture.nativeElement as HTMLElement;
-    fixture.detectChanges();
-  });
+//"addressValidationHardReason": "{{reason}}", वाली लाइन (लगभग लाइन 62) के ठीक नीचे ये जोड़िए:
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
 
-  describe('initialization', () => {
-    it('ensures accounts are hydrated via AccountFacade on init', () => {
-      expect(retrieveAccountsSpy).toHaveBeenCalledTimes(1);
-    });
-  });
+"addressValidationReasonZ": "The postal code and city combination wasn’t found in the CP database.",
+"addressValidationReasonD": "Apartment number missing or not found in CP database an apartment level match is required.",
+"addressValidationReasonH": "House number not found on street.",
+"addressValidationReasonB": "Insufficient or blank address information.",
+"addressValidationReasonP": "Lockbox/bag/PO box range not found.",
+"addressValidationReasonM": "Multiple matches were found.",
+"addressValidationReasonR": "Route service identifier not found.",
+"addressValidationUnavailableTitle": "The Postal Management system is unavailable at this time.",
+"addressValidationUnavailableLine2": "The address cannot be validated.",
+"addressValidationUnavailableLine3": "Please review and make the required changes.",
+"addressValidationContinue": "Continue",
+"addressValidationCancel": "Cancel",
 
-  describe('address table', () => {
-    it('lists every customer address with its type', () => {
-      const rows = Array.from(
-        hostEl.querySelectorAll<HTMLTableRowElement>('.address-table tbody tr'),
-      );
 
-      expect(rows.length).toBe(mockAddresses.length);
-      expect(
-        rows.map(row => row.querySelector('td')?.textContent?.trim()),
-      ).toEqual(['Home', 'Business', 'Mailing']);
-    });
+//फ़ाइल 6: fr.json
 
-    it('selects the first address by default', () => {
-      expect(component.selectedAddressId()).toBe(ADDRESS_TYPE_HOME);
-      expect(
-        hostEl.querySelectorAll('.address-table tbody tr.selected').length,
-      ).toBe(1);
-    });
+//यहाँ भी "addressValidationHardReason" वाली लाइन के ठीक नीचे ये जोड़िए:
 
-    it('highlights the address row the user clicks', () => {
-      const rows = hostEl.querySelectorAll<HTMLTableRowElement>(
-        '.address-table tbody tr',
-      );
-      rows[1].click();
-      fixture.detectChanges();
 
-      expect(component.selectedAddressId()).toBe(ADDRESS_TYPE_BUSINESS);
-      expect(rows[1].classList.contains('selected')).toBe(true);
-      expect(rows[0].classList.contains('selected')).toBe(false);
-    });
-  });
-
-  describe('selected address view toggle', () => {
-    it('is off by default', () => {
-      expect(component.selectedAddressView()).toBe(false);
-      expect(
-        hostEl.querySelector('.toggle-btn')?.getAttribute('aria-checked'),
-      ).toBe('false');
-    });
-
-    it('shows every account and highlights the associated ones while off', () => {
-      component.selectAddress(ADDRESS_TYPE_HOME);
-      fixture.detectChanges();
-
-      expect(component.visibleAccounts()).toEqual([
-        {
-          accountType: 'Chequing',
-          accountNumber: '1001-234',
-          addressId: ADDRESS_TYPE_HOME,
-        },
-        {
-          accountType: 'Savings',
-          accountNumber: '2002-567',
-          addressId: '',
-        },
-      ]);
-
-      const rows = hostEl.querySelectorAll<HTMLTableRowElement>(
-        '.accounts-table tbody tr',
-      );
-      expect(rows.length).toBe(mockAccounts.length);
-      expect(rows[0].classList.contains('associated')).toBe(true);
-      expect(rows[1].classList.contains('associated')).toBe(false);
-    });
-
-    it('filters the accounts table to the selected address when switched on (including invalid-marked account addresses)', () => {
-      component.selectAddress(ADDRESS_TYPE_BUSINESS);
-      hostEl.querySelector<HTMLButtonElement>('.toggle-btn')?.click();
-      fixture.detectChanges();
-
-      expect(component.selectedAddressView()).toBe(true);
-      expect(component.visibleAccounts()).toEqual([
-        {
-          accountType: 'Savings',
-          accountNumber: '2002-567',
-          addressId: ADDRESS_TYPE_BUSINESS,
-        },
-      ]);
-      expect(
-        hostEl.querySelectorAll('.accounts-table tbody tr').length,
-      ).toBe(1);
-    });
-
-    it('re-filters when a different address is selected while switched on', () => {
-      component.toggleSelectedAddressView();
-      component.selectAddress(ADDRESS_TYPE_HOME);
-      fixture.detectChanges();
-
-      expect(component.visibleAccounts()).toEqual([
-        {
-          accountType: 'Chequing',
-          accountNumber: '1001-234',
-          addressId: ADDRESS_TYPE_HOME,
-        },
-      ]);
-    });
-
-    it('shows an empty state when no account uses the selected address', () => {
-      component.toggleSelectedAddressView();
-      component.selectAddress(ADDRESS_TYPE_MAILING);
-      fixture.detectChanges();
-
-      expect(component.visibleAccounts().length).toBe(0);
-      expect(hostEl.querySelector('.accounts-table')).toBeNull();
-      expect(hostEl.querySelector('.no-accounts')).not.toBeNull();
-    });
-  });
-
-  describe('navigation', () => {
-    it('routes the back button to the accounts tab', () => {
-      expect(
-        hostEl.querySelector('.navigation-buttons button')?.getAttribute('href'),
-      ).toBeNull();
-      expect(component.backRoute).toBe('/account');
-    });
-  });
-});
+"addressValidationReasonZ": "La combinaison du code postal et de la ville est introuvable dans la base de données de Postes Canada.",
+"addressValidationReasonD": "Numéro d'appartement manquant ou introuvable dans la base de données de Postes Canada. Numéro d'appartement valide requis.",
+"addressValidationReasonH": "Numéro introuvable sur la rue.",
+"addressValidationReasonB": "Renseignements insuffisants ou manquants.",
+"addressValidationReasonP": "Série de sacs ou de cases postales introuvable.",
+"addressValidationReasonM": "Plusieurs occurrences ont été trouvées.",
+"addressValidationReasonR": "Code de mode de livraison introuvable.",
+"addressValidationUnavailableTitle": "Le système de gestion du courrier n'est pas disponible à l'heure actuelle.",
+"addressValidationUnavailableLine2": "L'adresse ne peut pas être validée.",
+"addressValidationUnavailableLine3": "Vérifiez l'adresse auprès du client avant de l'utiliser.",
+"addressValidationContinue": "Continuer",
+"addressValidationCancel": "Annuler",
