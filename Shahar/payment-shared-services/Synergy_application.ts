@@ -599,3 +599,10 @@ BA वाली list में एक सवाल और जोड़ लीज
         "unitNumber": "1"
     }
 }
+
+
+//////
+
+//ये रहा सवाल नंबर ज़ीरो:
+
+"CCAGILE-21106 says the Canada Post modals apply only to Canada, not US. But awaitAddressValidationChoice also shows the prompt for US addresses, from CCAGILE-20695. Should US addresses still get the prompt, or should we limit it to Canada?"
