@@ -401,3 +401,173 @@ if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
   return of(choice === AddressValidationChoice.Continue ? outcome.address : null);
 }
 
+
+
+
+/// X के लिए चार फ़ाइलों में बदलाव हैं, और json में तीन नई keys। Line नंबर अब खिसक चुके हैं, इसलिए हर 
+// बदलाव के लिए वो code लिखा है जिसे Ctrl+F से ढूँढना है।
+
+//टिकट के हिसाब से X पर ये होना है: ऊपर आपका डाला हुआ पता, फिर एक लाइन, 
+// फिर Canada Post का सुझाया पता, फिर "Please verify…" वाली लाइन। बटन तीन होंगे: 
+// Return, Accept और Override। Accept दबाने पर सुझाया हुआ पता फ़ॉर्म में भर जाएगा, बिल्कुल वैसे जैसे "Use suggested" पर होता है।
+
+
+//फ़ाइल 1: address-validation.model.ts
+
+//ढूँढिए:
+
+
+| { kind: AddressValidationOutcomeKind.HardValidation; address: Address; reason: string }
+
+
+//इससे बदलिए:
+
+| {
+  kind: AddressValidationOutcomeKind.HardValidation;
+  address: Address;
+  reason: string;
+  suggestedAddress?: Address; // सिर्फ़ X (ExtraInfoFound) पर
+}
+
+
+//फ़ाइल 2: address.facade.ts
+
+//ढूँढिए: if (output && replyCode === AddressValidationReplyCode.UncorrectableAddress) {
+
+//  उससे लेकर उसके बंद होने वाले } तक पूरा block, जो आपने पहले लगाया था, इससे बदलिए:
+
+if (output && replyCode === AddressValidationReplyCode.UncorrectableAddress) {
+  const reasonCode = output.mailableCheckResult?.reasonCode?.trim().toUpperCase();
+
+  // X (ExtraInfoFound): Canada Post ने सुझाया पता भेजा है → Return / Accept / Override
+  if (reasonCode === 'X') {
+    const suggestedAddress = this.mapSuggestedAddress(address, output.postalAddressCC);
+    if (suggestedAddress) {
+      return {
+        kind: AddressValidationOutcomeKind.HardValidation,
+        address,
+        reason: '',
+        suggestedAddress,
+      };
+    }
+  }
+
+  return {
+    kind: AddressValidationOutcomeKind.HardValidation,
+    address,
+    reason: getAddressValidationReasonKey(reasonCode),
+  };
+}
+
+
+//अगर X आए पर सुझाया पता न आए, तो ये unknown जैसा चलेगा, यानी सिर्फ़ title और review वाली लाइन दिखेगी।
+
+//फ़ाइल 3: address-validation-dialog.component.html
+
+//(a) Content वाला हिस्सा।
+
+// ढूँढिए:
+
+
+@if (hardValidationPrompt; as hardPrompt) {
+  @if (hardPrompt.reason) {
+    <p class="body-2">{{ hardPrompt.reason | translate }}</p>
+  }
+  <p class="body-2">{{ 'addressValidationHardReview' | translate }}</p>
+}
+
+
+
+//इससे बदलिए:
+
+@if (hardValidationPrompt; as hardPrompt) {
+  @if (hardPrompt.suggestedAddress) {
+    <p class="body-2">{{ addressText(hardPrompt.address) }}</p>
+    <p class="body-2">{{ 'addressValidationExtraInfoLine1' | translate }}</p>
+    <p class="body-2">{{ addressText(hardPrompt.suggestedAddress) }}</p>
+    <p class="body-2">{{ 'addressValidationExtraInfoLine2' | translate }}</p>
+  } @else {
+    @if (hardPrompt.reason) {
+      <p class="body-2">{{ hardPrompt.reason | translate }}</p>
+    }
+    <p class="body-2">{{ 'addressValidationHardReview' | translate }}</p>
+  }
+}
+
+
+//b) Footer वाला हिस्सा। Return वाले बटन के ठीक बाद, Override से पहले, Accept बटन डालना है।
+
+//ढूँढिए:
+
+(btnClick)="select(choices.Return)"
+></aba-button>
+
+//उसके ठीक नीचे ये डालिए:
+
+@if (hardValidationPrompt?.suggestedAddress) {
+  <aba-button
+    type="tertiary"
+    buttonSize="small"
+    [label]="'addressValidationAccept' | translate"
+    (btnClick)="select(choices.UseSuggested)"
+  ></aba-button>
+}
+
+
+//Accept के लिए कोई नया choice नहीं बनाया। पहले से मौजूद UseSuggested ही इस्तेमाल किया है, ताकि page का पुराना code काम आ जाए।
+
+//फ़ाइल 4: address-page-base.ts, awaitAddressValidationChoice के अंदर
+
+//ढूँढिए: वो block जो आपने पहले जोड़ा था:
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+  return of(choice === AddressValidationChoice.Continue ? outcome.address : null);
+}
+
+
+//उसके ठीक नीचे, आख़िरी return of( से पहले, ये डालिए:
+
+if (
+  outcome.kind === AddressValidationOutcomeKind.HardValidation &&
+  outcome.suggestedAddress &&
+  choice === AddressValidationChoice.UseSuggested
+) {
+  this.applyAddressToForm(outcome.suggestedAddress);
+  return of(outcome.suggestedAddress);
+}
+
+
+//Return और Override के लिए कुछ नहीं करना। नीचे वाला return of(choice === ...Override ? outcome.address : null) पहले से उन्हें संभाल लेता है।
+
+//फ़ाइल 5: en.json
+
+//बाकी addressValidation… keys के पास ये तीन जोड़िए:
+
+
+"addressValidationExtraInfoLine1": "The above entered address does not meet Canada Post Standards (CP). The suggested address is:",
+"addressValidationExtraInfoLine2": "Please verify before processing.",
+"addressValidationAccept": "ACCEPT",
+
+
+//फ़ाइल 6: fr.json
+
+"addressValidationExtraInfoLine1": "L'adresse indiquée ci-dessus ne respecte pas les normes de Postes Canada. L'adresse proposée est:",
+"addressValidationExtraInfoLine2": "Vérifiez cette adresse avant de l'utiliser.",
+"addressValidationAccept": "ACCEPTER",
+
+
+//टेस्ट कैसे करें
+
+असली API से X लाना मुश्किल है, तो फिर से Override content वाला तरीका लगाइए:
+
+पहले कोई ऐसा पता डालिए जिस पर 1001 आए, यानी suggestion वाला मोडल। उस response में postalAddressCC वाला हिस्सा होता है, उसे copy कर लीजिए।
+अब 1004 वाले response को override कीजिए। उसमें reasonCode को "X" कर दीजिए, और addressCC के अंदर copy किया हुआ postalAddressCC चिपका दीजिए।
+Continue दबाइए। मोडल में दोनों पते और तीनों बटन दिखने चाहिए।
+Accept दबाइए। सुझाया हुआ पता फ़ॉर्म में भर जाना चाहिए।
+
+टेस्ट के बाद Local Overrides बंद करना मत भूलिएगा।
+
+BA वाली list में एक सवाल और जोड़ लीजिए: "When reason code X comes back without a suggested address, should it show the generic 1004 message?"
+
+
+
