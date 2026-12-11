@@ -305,9 +305,85 @@ error: (error: any) => {
   this.dataLoading = false;
   this.cacheIndividualAndEntityProfiles(errorCacheKey, []);
   this.cdr.detectChanges();
+
+
+
+  // 620 - 637
+
+  const handleFocusOut = (e: FocusEvent) => {
+    const target = e.target as HTMLInputElement | null;
+    if (target?.name === 'instructedAmount') {
+      isAmountTouchedRef.current = true;
+      const valStr = target.value.trim();
+      const numVal = Number(valStr);
+      const isEmpty = valStr === '';
+      const isInvalidZero = !isEmpty && (!Number.isFinite(numVal) || numVal <= 0);
+      const errMessage = isEmpty
+        ? 'Transaction Amount is required'
+        : isInvalidZero
+          ? POSITIVE_AMOUNT_MESSAGE
+          : '';
+
+      wrapper.querySelectorAll('.gab-amount-inline-err').forEach((el) => el.remove());
+      const hasNativeErr = Boolean(
+        target.parentElement?.querySelector('[class*="error"], [role="alert"]')
+      );
+
+      if (errMessage && target.parentElement && !hasNativeErr) {
+        target.style.borderColor = '#d64545';
+        const div = document.createElement('div');
+        div.className = 'gab-amount-inline-err';
+        div.style.cssText = 'color:#d64545;font-size:11px;margin-top:4px;';
+        div.textContent = errMessage;
+        target.parentElement.appendChild(div);
+      } else {
+        target.style.borderColor = '';
+      }
+    }
+  };
 }
 
 
 
+// 2. Sync the same check inside handlePaymentOutput (around lines 908–925)
+// In handlePaymentOutput, where .gab-amount-inline-err is updated when
+//  isAmountTouchedRef.current is true, replace the isZeroOrNonPositiveAmount 
+// check with the same isEmpty / isInvalidZero logic so typing a valid amount 
+// clears both the red message and red border immediately, and clearing the input 
+// after touching it restores "Transaction Amount is required":
 
 
+const rawAmountStr = String(pData.instructedAmount ?? '').trim();
+      const numericAmount = Number(rawAmountStr);
+      const isEmptyAmount = rawAmountStr === '';
+      const isZeroOrNonPositiveAmount =
+        !isEmptyAmount && (!Number.isFinite(numericAmount) || numericAmount <= 0);
+      const isPositiveAmount =
+        !isEmptyAmount && Number.isFinite(numericAmount) && numericAmount > 0;
+
+      if (wrapper) {
+        wrapper.querySelectorAll('.gab-amount-inline-err').forEach((el) => el.remove());
+        const amountInput = wrapper.querySelector<HTMLInputElement>(
+          'input[name="instructedAmount"]'
+        );
+        const amountParent = amountInput?.parentElement;
+        const errMessage = isEmptyAmount
+          ? 'Transaction Amount is required'
+          : isZeroOrNonPositiveAmount
+            ? POSITIVE_AMOUNT_MESSAGE
+            : '';
+        const hasNativeErr = Boolean(
+          amountParent?.querySelector('[class*="error"], [role="alert"]')
+        );
+
+        if (isAmountTouchedRef.current && errMessage && amountParent && !hasNativeErr) {
+          if (amountInput) amountInput.style.borderColor = '#d64545';
+          const div = document.createElement('div');
+          div.className = 'gab-amount-inline-err';
+          div.style.cssText = 'color:#d64545;font-size:11px;margin-top:4px;';
+          div.textContent = errMessage;
+          amountParent.appendChild(div);
+        } else if (amountInput) {
+          amountInput.style.borderColor = '';
+        }
+      }
