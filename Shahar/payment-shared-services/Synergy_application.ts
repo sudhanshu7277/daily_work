@@ -18,3 +18,10 @@ Questions – CCAGILE-21106 (Canada Post error modals)
  d) Z wording differs from the other subcodes ("review the address" / "corrections"). Should Z keep its own text? Currently all subcodes share one review line.
 
 QA note: until #1 is answered, Continue on the unavailable modal will not save. This is a known dependency.
+
+
+
+
+// reply to Deian
+
+Thanks Deian, went through #202. It doesn't conflict with my CCAGILE-21106 work. Your fix is in the account facade, and the change in address.facade.ts is just the mapper refactor. On the Home/Business/Physical pages, 1001/1002 already show the "Verify your address" modal, so the user chooses there, which matches CC. I'll pull #202 once it's in release/1.0 and re-run my tests.
