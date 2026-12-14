@@ -76,6 +76,10 @@ Thanks Deian, went through #202. It doesn't conflict with my CCAGILE-21106 work.
 
 3) [BA] If 1001/1002 returns no suggested address, we currently save without a modal (existing behaviour). PR #202 treats "nothing to compare" as an error on Account address, matching CC. Should we do the same here and show the generic 1004 modal? Recommended: yes.
 
+4) [Design/Content] Please confirm:
+ a) The "Postal Management system unavailable" modal (1005–1007) has no separate title in the ticket or the .NET app. We use its first sentence as the title. Is that OK?
+ b) French button labels not in the ticket: CONTINUER / ANNULER / ACCEPTER. Are these correct?
+
 
 
 //customer id
