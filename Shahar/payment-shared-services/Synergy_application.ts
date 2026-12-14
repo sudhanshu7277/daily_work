@@ -25,3 +25,53 @@ QA note: until #1 is answered, Continue on the unavailable modal will not save. 
 // reply to Deian
 
 Thanks Deian, went through #202. It doesn't conflict with my CCAGILE-21106 work. Your fix is in the account facade, and the change in address.facade.ts is just the mapper refactor. On the Home/Business/Physical pages, 1001/1002 already show the "Verify your address" modal, so the user chooses there, which matches CC. I'll pull #202 once it's in release/1.0 and re-run my tests.
+
+
+
+// Fix for Z's review line
+
+//en.json – add:
+
+"addressValidationHardReviewZ": "Please review the address and make the required changes.",
+
+
+//fr.json – add:
+
+"addressValidationHardReviewZ": "Veuillez vérifier l’adresse et apporter les corrections nécessaires.",
+
+//address-validation-dialog.component.html – replace:
+
+<p class="body-2">{{ 'addressValidationHardReview' | translate }}</p>
+
+//with:
+
+<p class="body-2">
+  {{ (hardPrompt.reason === 'addressValidationReasonZ'
+        ? 'addressValidationHardReviewZ'
+        : 'addressValidationHardReview') | translate }}
+</p>
+
+
+//Then remove the review-line wording from the Z key you added earlier, so addressValidationReasonZ has only its middle line.
+
+
+// ITEMS COMPLETED
+
+// CCAGILE-21106 – Canada Post error modals: status & open questions
+
+- 1000 / 1003: no modal, save continues (1003 marked as foreign) – unchanged.
+- 1001 / 1002: "Verify your address" modal with Use suggested / Use my address – unchanged.
+- 1004: modal now shows the subcode-specific message from the ticket (Z, D, H, B, P, M, R) in EN and FR, instead of the raw API text. Unknown subcode shows only the title and "Please review and make the required changes". Title updated to "Address doesn't meet Canada Post Standards (CP)".
+- 1004 + X (ExtraInfoFound): shows the entered and suggested addresses with Return / Accept / Override. Accept fills in the suggested address.
+- 1005 / 1006 / 1007 / empty reply: new "Postal Management system is unavailable" modal with Continue / Cancel. Continue on 1005 or an empty reply saves the address with an "unavailable" status (see Q1).
+- Unit tests added/updated for the facade, the validation dialog and the business address page (all passing).
+- Reviewed PR #202 (Account address 1001/1002 now matches CC behaviour). No conflict with this work; will pull once merged to release/1.0.
+
+
+//OPEN QUESTIONS
+
+1) [Backend – blocker] Which party-v2 code should be saved for an "Unavailable" postal verification status (Foreign = "100002")? Without it, Continue on the unavailable modal fails with a 500.
+
+2) [BA] CCAGILE-21106 is Canada-only, but CCAGILE-20695 added a validation prompt for US addresses. Should US keep it?
+
+3) [BA] If 1001/1002 returns no suggested address, we currently save without a modal (existing behaviour). PR #202 treats "nothing to compare" as an error on Account address, matching CC. Should we do the same here and show the generic 1004 modal? Recommended: yes.
