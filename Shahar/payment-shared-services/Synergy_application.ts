@@ -75,3 +75,9 @@ Thanks Deian, went through #202. It doesn't conflict with my CCAGILE-21106 work.
 2) [BA] CCAGILE-21106 is Canada-only, but CCAGILE-20695 added a validation prompt for US addresses. Should US keep it?
 
 3) [BA] If 1001/1002 returns no suggested address, we currently save without a modal (existing behaviour). PR #202 treats "nothing to compare" as an error on Account address, matching CC. Should we do the same here and show the generic 1004 modal? Recommended: yes.
+
+
+
+//customer id
+
+65377932415695201320261028223929572
