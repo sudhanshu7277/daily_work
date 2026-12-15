@@ -273,3 +273,12 @@ it('shows the generic 1004 prompt when 1001/1002 returns no suggested address', 
     reason: '',
   });
 });
+
+
+/// console log
+
+console.log('[CCAGILE-21106] update payload address', {
+  streetNumber: address.streetNumber,
+  streetName: address.streetName,
+  postalManagementVerificationCode: address.postalManagementVerificationCode,
+});
