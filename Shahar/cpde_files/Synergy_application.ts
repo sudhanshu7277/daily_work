@@ -235,3 +235,41 @@ it('shows the unavailable prompt when validateAddressCC fails with an HTTP error
   });
 });
 
+
+
+///////////////////////////////
+
+// Replace lines 296–323, the whole it('continues without a prompt for an exact match or a response without a suggestion', …), with these two tests:
+
+it('continues without a prompt for a valid (1000) response', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    of({
+      result: { code: '200', status: 'Success' },
+      addressCC: { mailableCheckResult: { replyCode: '1000' } },
+    }),
+  );
+
+  await expect(
+    firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+  ).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.Continue,
+    address: changedHome,
+  });
+});
+
+it('shows the generic 1004 prompt when 1001/1002 returns no suggested address', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    of({
+      result: { code: '200', status: 'Success' },
+      addressCC: { mailableCheckResult: { replyCode: '1002' } },
+    }),
+  );
+
+  await expect(
+    firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+  ).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.HardValidation,
+    address: changedHome,
+    reason: '',
+  });
+});
