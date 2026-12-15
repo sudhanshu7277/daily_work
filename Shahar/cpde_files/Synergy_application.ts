@@ -88,3 +88,99 @@ Thanks Deian, went through #202. It doesn't conflict with my CCAGILE-21106 work.
 
 
 npx jest address-validation business-address address.facade
+
+
+
+// CHANGES DECEMBER 15TH 2026
+
+
+//Step 1: add a helper (after line 1061)
+
+// After the closing } of validateAddress on line 1061, and before private 
+// addressValidationChoiceRequired( on line 1063, paste:
+
+
+  /** Unavailable popup (Continue/Cancel). 1005, empty reply and API failures mark the address unavailable. */
+  private unavailableOutcome(address: Address, markUnavailable = true): AddressValidationOutcome {
+    return {
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: markUnavailable
+        ? {
+            ...address,
+            postalManagementVerificationCode: POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+          }
+        : address,
+    };
+  }
+
+
+  // Step 2: HTTP errors (lines 1057–1059)
+
+// Replace these lines:
+
+catchError(err =>
+  throwError(() => new Error(`validateAddressCC failed: ${describeApiError(err)}`)),
+),
+
+
+//with:
+
+catchError(() => of(this.unavailableOutcome(address))),
+
+//Step 3: simplify the unavailable block (lines 1040–1053)
+
+// Replace everything from 
+if (isUnavailable) { through its closing } with:
+
+// with
+
+if (isUnavailable) {
+  return this.unavailableOutcome(
+    address,
+    !replyCode || replyCode === AddressValidationReplyCode.SystemUnavailable,
+  );
+}
+
+
+//Step 4: 1001/1002 with no suggestion (inside lines 1019–1032)
+
+//Line 1031 is the } that closes 
+
+if (suggestedAddress) {. Directly after it, 
+  
+  //and before line 1032 }, 
+
+// add:
+
+        // No suggested address to compare: show the generic 1004 modal (matches CC / PR #202)
+        return {
+          kind: AddressValidationOutcomeKind.HardValidation,
+          address,
+          reason: '',
+        };
+
+
+//  Step 5: delete the dead code (lines 986–995)
+
+// Delete the whole commented-out // 
+// 
+// if (output && replyCode === ...UncorrectableAddress) { block.
+
+
+// Step 6: non-Success result (lines 970–972)
+
+// Replace:
+
+if (result.result.code !== '200' || result.result.status !== 'Success') {
+  throw new Error(result.result.messages?.join('; ') || 'Address validation failed.');
+}
+
+//with:
+
+if (result?.result?.code !== '200' || result?.result?.status !== 'Success') {
+  return this.unavailableOutcome(address);
+}
+
+
+
+
