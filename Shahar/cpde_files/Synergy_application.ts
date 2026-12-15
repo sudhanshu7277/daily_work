@@ -282,3 +282,7 @@ console.log('[CCAGILE-21106] update payload address', {
   streetName: address.streetName,
   postalManagementVerificationCode: address.postalManagementVerificationCode,
 });
+
+
+
+// git diff origin/release/1.0...HEAD -- src/app/core/models/address.model.ts src/asset/i18n/fr.json src/asset/i18n/en.json
