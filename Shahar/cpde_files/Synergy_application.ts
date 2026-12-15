@@ -184,3 +184,16 @@ if (result?.result?.code !== '200' || result?.result?.status !== 'Success') {
 
 
 
+/// So go ahead and replace lines 1023–1027 with the new code:
+
+        // Canada Post returned the same address as entered: nothing to choose, continue
+        if (output.postalAddressCC) {
+          return { kind: AddressValidationOutcomeKind.Continue, address };
+        }
+        // No suggested address returned: show the generic 1004 modal (matches CC / PR #202)
+        return {
+          kind: AddressValidationOutcomeKind.HardValidation,
+          address,
+          reason: '',
+        };
+
