@@ -197,3 +197,41 @@ if (result?.result?.code !== '200' || result?.result?.status !== 'Success') {
           reason: '',
         };
 
+
+// UNIT TEST FIXES
+
+
+// Next, update the spec and run the tests.
+
+// 1. Fix the "rejects unsuccessful transport-level" test (line ~518) in address.facade.spec.ts.
+
+// Rename it to 'shows the unavailable prompt for unsuccessful transport-level validation responses'.
+// Replace its .rejects.toThrow('validateAddressCC failed') expectation with:
+
+await expect(
+  firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+).resolves.toMatchObject({
+  kind: AddressValidationOutcomeKind.SystemUnavailable,
+  address: {
+    postalManagementVerificationCode: POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+  },
+});
+
+
+// 2. Add the HTTP 500 test right after it:
+
+it('shows the unavailable prompt when validateAddressCC fails with an HTTP error', async () => {
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    throwError(() => new HttpErrorResponse({ status: 500 })),
+  );
+
+  await expect(
+    firstValueFrom(facade.validateAddressAndContinue(changedHome, outcome => of(outcome))),
+  ).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+    address: {
+      postalManagementVerificationCode: POSTAL_MANAGEMENT_VERIFICATION_CODE_UNAVAILABLE,
+    },
+  });
+});
+
