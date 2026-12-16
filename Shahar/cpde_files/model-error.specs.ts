@@ -429,6 +429,103 @@ Save that and re-run the targeted test command to see `address-validation-dialog
 
 
 
+// 2. Ready-to-Add UI / Template Tests for address-validation-dialog.component.spec.ts
+// You can add these DOM-level tests to src/app/components/address-validation-dialog/address-validation-dialog.
+// component.spec.ts:
+
+it('renders the reason translation in the UI for specific 1004 reasonKey and omits it for default', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationHardTitle: 'Cannot verify address',
+      addressValidationReasonZ: 'Street direction is invalid.',
+      addressValidationReasonDefault: 'Address cannot be verified.',
+      addressValidationHardReview: 'Please check your address.',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    const entered = {
+      addressType: '100000' as const,
+      country: 'CA' as const,
+      streetNumber: '1',
+      streetName: 'Main St',
+      city: 'Toronto',
+    };
+
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonZ',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Street direction is invalid.');
+    expect(fixture.nativeElement.textContent).toContain('Please check your address.');
+
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonDefault',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Address cannot be verified.');
+    expect(fixture.nativeElement.textContent).toContain('Please check your address.');
+
+    fixture.destroy();
+  });
+
+  it('renders both unavailable body and review messages in the DOM', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationUnavailableTitle: 'Address verification unavailable',
+      addressValidationUnavailableBody: 'Service is temporarily unavailable.',
+      addressValidationUnavailableReview: 'Review your details and continue.',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: {
+        addressType: '100000',
+        country: 'CA',
+        streetNumber: '1',
+        streetName: 'Main St',
+        city: 'Toronto',
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent ?? '';
+    expect(text).toContain('Service is temporarily unavailable.');
+    expect(text).toContain('Review your details and continue.');
+
+    fixture.destroy();
+  });
+
+
+
+
+
+
+
 
 
 
