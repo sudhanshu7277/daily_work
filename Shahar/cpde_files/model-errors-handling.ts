@@ -275,3 +275,29 @@ get modalTitleKey(): string {
 "addressValidationChoiceRequired": "Confirmation de l'adresse requise",
 
 
+
+
+
+//// Final Step: Apply the AddressPageBase Edit
+// Apply the exact change in src/app/pages/address-page-base.ts (lines 772–777) so 
+// HomeAddressComponent, BusinessAddressComponent, and PhysicalAddressComponent proceed 
+// cleanly when the user selects CONTINUE on the SystemUnavailable (1005 / 1006 / 1007 / empty) dialog:
+
+
+// src/app/pages/address-page-base.ts (lines 772–777)
+}
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+  return of(
+    choice === AddressValidationChoice.Continue ? outcome.address : null,
+  );
+}
+
+return of(
+  choice === AddressValidationChoice.Override ? outcome.address : null,
+);
+}),
+
+
+
+
