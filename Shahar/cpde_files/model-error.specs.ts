@@ -640,3 +640,31 @@ it('renders HardValidation review copy and conditionally shows non-default reaso
 
 
 
+  ///////////////////////////////////////
+
+  it('returns SystemUnavailable when addressCC is absent on a Canadian address', async () => {
+    partyContactPointService.validatePostalAddressCc.mockReturnValue(
+      of({
+        result: { code: '200', status: 'Success' },
+      }),
+    );
+
+    await expect(
+      firstValueFrom(
+        facade.validateAddressAndContinue(
+          { ...changedHome, country: 'CA' },
+          outcome => of(outcome),
+        ),
+      ),
+    ).resolves.toMatchObject({
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: { ...changedHome, country: 'CA' },
+    });
+  });
+
+
+
+
+
+
+
