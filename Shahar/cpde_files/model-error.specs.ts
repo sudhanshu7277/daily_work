@@ -412,6 +412,24 @@ it('exposes the hard-validation title for HardValidation prompts', () => {
 Once that's saved, `address-validation-dialog.component.spec.ts` should compile cleanly.
 
 
+///  Fix in address-validation-dialog.component.html
+// Instead of @else if (hardValidationPrompt; as hardPrompt), use a nested @if inside the @else branch:
+
+@else {
+  @if (hardValidationPrompt; as hardPrompt) {
+    @if (hardPrompt.reasonKey !== 'addressValidationReasonDefault') {
+      <p ...>{{ hardPrompt.reasonKey | translate }}</p>
+    }
+  }
+}
+```[cite: 94]
+
+*(Or if you have a getter like `hardValidationPrompt` / `systemUnavailablePrompt`, keep the `@else { @if (...; as ...) { ... } }` nesting so the `as` alias always lives on a primary `@if`.)*
+
+Once you fix that `@else` / `@if (...; as ...)` in `address-validation-dialog.component.html`, re-run the test command and see if `address-validation-dialog.component.spec.ts` passes!
+
+
+
 
 
 
