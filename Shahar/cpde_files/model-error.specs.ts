@@ -373,6 +373,46 @@ pnpm exec jest src/app/core/facades/address.facade.spec.ts src/app/components/ad
 
 
 
+////
+
+
+it('exposes the hard-validation title for HardValidation prompts', () => {
+    const component = new AddressValidationDialogComponent();
+    const entered = {
+      addressType: '100000' as const,
+      country: 'CA' as const,
+      streetNumber: '1',
+      streetName: 'Main St',
+      city: 'Toronto',
+    };
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonZ',
+    };
+    expect(component.modalTitleKey).toBe('addressValidationHardTitle');
+    expect(component.prompt).toMatchObject({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      reasonKey: 'addressValidationReasonZ',
+    });
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonDefault',
+    };
+    expect(component.prompt).toMatchObject({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      reasonKey: 'addressValidationReasonDefault',
+    });
+  });
+```[cite: 101]
+
+Once that's saved, `address-validation-dialog.component.spec.ts` should compile cleanly.
+
+
+
 
 
 
