@@ -144,3 +144,107 @@ it.each(['1005', '1006', '1007', '', undefined])(
   );
 
 
+
+
+
+  /// Look at lines 23–33 in address-validation-dialog.component.spec.ts—that first test is currently broken by our reasonKey refactor because it sets reason: 'Uncorrectable address' on a HardValidation prompt.
+// Here are the exact changes for src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts:
+// 1. Update Lines 23–33 (HardValidation input property reasonKey)
+// Replace reason: 'Uncorrectable address' with reasonKey: 'addressValidationReasonH':
+
+
+fixture.componentRef.setInput('prompt', {
+    kind: AddressValidationOutcomeKind.HardValidation,
+    address: {
+      addressType: '100000',
+      country: 'CA',
+      streetNumber: '1',
+      streetName: 'Main St',
+      city: 'Toronto',
+    },
+    reasonKey: 'addressValidationReasonH',
+  });
+
+
+
+// 2. Add HardValidation & SystemUnavailable Title, Reason, and Choice Tests
+// Add these tests before the closing }); at line 166 to cover HardValidation (reasonKey vs.
+//  addressValidationReasonDefault) and SystemUnavailable (addressValidationUnavailableTitle, 
+// body/review keys, and AddressValidationChoice.Continue):
+
+
+it('exposes the hard-validation title and suppresses the default reason key', () => {
+    const component = new AddressValidationDialogComponent();
+    const entered = {
+      addressType: '100000' as const,
+      country: 'CA' as const,
+      streetNumber: '1',
+      streetName: 'Main St',
+      city: 'Toronto',
+    };
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonZ',
+    };
+    expect(component.modalTitleKey).toBe('addressValidationHardTitle');
+    expect(component.hardReasonKey).toBe('addressValidationReasonZ');
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonDefault',
+    };
+    expect(component.hardReasonKey).toBeNull();
+  });
+
+  it('renders system-unavailable copy and emits Continue when selected', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationUnavailableTitle: 'Address verification unavailable',
+      addressValidationUnavailableBody: 'System cannot verify address right now.',
+      addressValidationUnavailableReview: 'Please review your address before continuing.',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    const selected = jest.fn();
+    fixture.componentInstance.choice.subscribe(selected);
+
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: {
+        addressType: '100000',
+        country: 'CA',
+        streetNumber: '1',
+        streetName: 'Main St',
+        city: 'Toronto',
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.modalTitleKey).toBe(
+      'addressValidationUnavailableTitle',
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      'System cannot verify address right now.',
+    );
+
+    fixture.componentInstance.select(AddressValidationChoice.Continue);
+    expect(selected).toHaveBeenCalledWith(AddressValidationChoice.Continue);
+
+    fixture.destroy();
+  });
+
+
+
+
+
