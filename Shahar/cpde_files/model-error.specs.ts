@@ -248,3 +248,127 @@ it('exposes the hard-validation title and suppresses the default reason key', ()
 
 
 
+  ///  Insert the new describe('awaitAddressValidationChoice', ...) 
+  // block right between line 788 (  }); closing describe('switching country', ...)) 
+  // and line 789 (}); closing the top-level describe):
+
+
+  describe('awaitAddressValidationChoice', () => {
+    const sampleAddress: Address = {
+      addressType: ADDRESS_TYPE_HOME,
+      country: 'CA',
+      streetNumber: '10',
+      streetName: 'Main St',
+      city: 'Toronto',
+      province: 'ON',
+      canadianPostalCode: 'M5H 2N2',
+    };
+
+    it('returns outcome.address when Continue is chosen for SystemUnavailable', async () => {
+      const page = createPage(ADDRESS_TYPE_HOME);
+      page.ngOnInit();
+
+      const resultPromise = firstValueFrom(
+        page.awaitAddressChoice({
+          kind: AddressValidationOutcomeKind.SystemUnavailable,
+          address: sampleAddress,
+        }),
+      );
+
+      expect(page.addressValidationPrompt()).toEqual({
+        kind: AddressValidationOutcomeKind.SystemUnavailable,
+        address: sampleAddress,
+      });
+
+      page.onAddressValidationChoice(AddressValidationChoice.Continue);
+
+      await expect(resultPromise).resolves.toEqual(sampleAddress);
+      expect(page.addressValidationPrompt()).toBeNull();
+    });
+
+    it('returns null when Cancel is chosen for SystemUnavailable', async () => {
+      const page = createPage(ADDRESS_TYPE_HOME);
+      page.ngOnInit();
+
+      const resultPromise = firstValueFrom(
+        page.awaitAddressChoice({
+          kind: AddressValidationOutcomeKind.SystemUnavailable,
+          address: sampleAddress,
+        }),
+      );
+
+      page.onAddressValidationChoice(AddressValidationChoice.Cancel);
+
+      await expect(resultPromise).resolves.toBeNull();
+      expect(page.addressValidationPrompt()).toBeNull();
+    });
+
+    it('applies suggestedAddress and returns it when UseSuggested is chosen for Suggestion', async () => {
+      const page = createPage(ADDRESS_TYPE_HOME);
+      page.ngOnInit();
+
+      const suggestedAddress: Address = {
+        ...sampleAddress,
+        streetNumber: '20',
+        streetName: 'Queen St W',
+      };
+
+      const resultPromise = firstValueFrom(
+        page.awaitAddressChoice({
+          kind: AddressValidationOutcomeKind.Suggestion,
+          address: sampleAddress,
+          suggestedAddress,
+        }),
+      );
+
+      page.onAddressValidationChoice(AddressValidationChoice.UseSuggested);
+
+      await expect(resultPromise).resolves.toEqual(suggestedAddress);
+      expect(page.activeForm.get('streetNumber')?.value).toBe('20');
+      expect(page.activeForm.get('streetName')?.value).toBe('Queen St W');
+    });
+
+    it('returns outcome.address for Override and null for Return on HardValidation', async () => {
+      const page = createPage(ADDRESS_TYPE_HOME);
+      page.ngOnInit();
+
+      const overridePromise = firstValueFrom(
+        page.awaitAddressChoice({
+          kind: AddressValidationOutcomeKind.HardValidation,
+          address: sampleAddress,
+          reasonKey: 'addressValidationReasonH',
+        }),
+      );
+      page.onAddressValidationChoice(AddressValidationChoice.Override);
+      await expect(overridePromise).resolves.toEqual(sampleAddress);
+
+      const returnPromise = firstValueFrom(
+        page.awaitAddressChoice({
+          kind: AddressValidationOutcomeKind.HardValidation,
+          address: sampleAddress,
+          reasonKey: 'addressValidationReasonH',
+        }),
+      );
+      page.onAddressValidationChoice(AddressValidationChoice.Return);
+      await expect(returnPromise).resolves.toBeNull();
+    });
+  });
+
+
+
+// With address.facade.spec.ts, address-validation-dialog.component.spec.ts, 
+// and address-page-base.spec.ts updated, you can run just those three specs 
+// to verify our changes in isolation without hitting the global setup-jest.ts issue:
+
+
+pnpm exec jest src/app/core/facades/address.facade.spec.ts src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts src/app/pages/address-page-base.spec.ts
+
+
+
+
+
+
+
+
+
+
