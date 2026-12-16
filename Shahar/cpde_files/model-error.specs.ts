@@ -361,6 +361,14 @@ it('exposes the hard-validation title and suppresses the default reason key', ()
 // to verify our changes in isolation without hitting the global setup-jest.ts issue:
 
 
+//  
+
+awaitAddressChoice(outcome: AddressValidationOutcome) {
+    return this.awaitAddressValidationChoice(outcome);
+  }
+
+
+  ////
 pnpm exec jest src/app/core/facades/address.facade.spec.ts src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts src/app/pages/address-page-base.spec.ts
 
 
