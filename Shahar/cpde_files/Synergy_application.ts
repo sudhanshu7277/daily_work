@@ -352,3 +352,38 @@ it('returns SystemUnavailable without setting a status error when validatePostal
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, of, throwError } from 'rxjs';
 
+
+
+
+//// No — only replace line 324, not lines 324–343.
+
+//If you replace lines 324–343, you'll delete your catchError block (lines 326–341) 
+// and concatMap (line 342). Instead, swap only line 324 and keep lines 325–343 right underneath it:
+
+
+return throwError(
+  () => new HttpErrorResponse({ status: 500, statusText: 'Internal Server Error' }),
+).pipe(
+  tap(() => this.addressStore.setAddressStatus(null, address.addressType)),
+  catchError(err => {
+    if (err instanceof HttpErrorResponse && err.status >= 500) {
+      this.addressStore.setAddressStatus(null, address.addressType);
+      const systemUnavailableOutcome: AddressValidationOutcome = {
+        kind: AddressValidationOutcomeKind.SystemUnavailable,
+        address,
+      };
+      return of(systemUnavailableOutcome);
+    }
+
+    this.addressStore.setAddressStatusError(
+      `Unable to validate address: ${describeApiError(err)}`,
+      address.addressType,
+    );
+    return throwError(() => err);
+  }),
+  concatMap(outcome => continuation(outcome)),
+);
+```[cite: 17]
+
+That way `throwError(...)` immediately hits your `catchError` on HTTP `500` and still flows into `concatMap(outcome => continuation(outcome))`[cite: 17]. Once you finish testing **Cancel** and **Continue** in the browser, just change that top line back to `return this.validateAddress(address).pipe(`[cite: 17].
+
