@@ -320,18 +320,16 @@ validateAddressAndContinue<T>(
 //Add this test to verify 500 handling without triggering a status error banner:
 
 
-it('returns SystemUnavailable without setting a status error when validateAddress fails with 500', async () => {
+it('returns SystemUnavailable without setting a status error when validatePostalAddressCc fails with HTTP 500', async () => {
   const canadianAddress: Address = { ...changedHome, country: 'CA' };
-  const setAddressStatusErrorSpy = jest.spyOn(addressStore, 'setAddressStatusError');
+  const setAddressStatusErrorSpy = jest.spyOn(store, 'setAddressStatusError');
   const continuation = jest.fn((outcome: AddressValidationOutcome) => of(outcome));
 
-  jest
-    .spyOn(facade, 'validateAddress')
-    .mockReturnValue(
-      throwError(
-        () => new HttpErrorResponse({ status: 500, statusText: 'Internal Server Error' }),
-      ),
-    );
+  partyContactPointService.validatePostalAddressCc.mockReturnValue(
+    throwError(
+      () => new HttpErrorResponse({ status: 500, statusText: 'Internal Server Error' }),
+    ),
+  );
 
   const result = await firstValueFrom(
     facade.validateAddressAndContinue(canadianAddress, continuation),
@@ -347,4 +345,10 @@ it('returns SystemUnavailable without setting a status error when validateAddres
     address: canadianAddress,
   });
 });
+
+
+// imports
+
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom, of, throwError } from 'rxjs';
 
