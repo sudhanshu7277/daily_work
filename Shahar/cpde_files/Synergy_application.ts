@@ -267,22 +267,84 @@ get modalTitleKey(): string {
 //// Exact Change in validateAddressAndContinue (address.facade.ts, lines 322–332)
 
 
-return this.validateAddress(address).pipe(
-  tap(() => this.addressStore.setAddressStatus(null, address.addressType)),
-  catchError(err => {
-    if (err instanceof HttpErrorResponse && err.status >= 500) {
-      this.addressStore.setAddressStatus(null, address.addressType);
-      return of({
-        kind: AddressValidationOutcomeKind.SystemUnavailable,
-        address,
-      });
-    }
-    this.addressStore.setAddressStatusError(
-      `Unable to validate address: ${describeApiError(err)}`,
-      address.addressType,
+//  1. Imports in address.facade.ts
+
+//Make sure HttpErrorResponse is imported from @angular/common/http and of is 
+// imported from rxjs (alongside catchError, concatMap, tap, throwError, etc.).
+
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, concatMap, of, tap, throwError } from 'rxjs';
+
+
+//2. Final validateAddressAndContinue Method
+
+/// Replace validateAddressAndContinue (and remove the commented-out block below it) with:
+
+
+/**
+ * Validates an address and holds it until the next create/update sends it
+ * along, so a multi-page flow reaches HUB as one write and leaves nothing
+ * behind if the user abandons it.
+ */
+validateAddressAndContinue<T>(
+  address: Address,
+  continuation: (outcome: AddressValidationOutcome) => Observable<T>,
+): Observable<T> {
+  this.addressStore.setAddressStatus(AddressStatusState.Validating, address.addressType);
+
+  return this.validateAddress(address).pipe(
+    tap(() => this.addressStore.setAddressStatus(null, address.addressType)),
+    catchError(err => {
+      if (err instanceof HttpErrorResponse && err.status >= 500) {
+        this.addressStore.setAddressStatus(null, address.addressType);
+        const systemUnavailableOutcome: AddressValidationOutcome = {
+          kind: AddressValidationOutcomeKind.SystemUnavailable,
+          address,
+        };
+        return of(systemUnavailableOutcome);
+      }
+
+      this.addressStore.setAddressStatusError(
+        `Unable to validate address: ${describeApiError(err)}`,
+        address.addressType,
+      );
+      return throwError(() => err);
+    }),
+    concatMap(outcome => continuation(outcome)),
+  );
+}
+
+
+// 3. Unit Test in address.facade.spec.ts
+
+//Add this test to verify 500 handling without triggering a status error banner:
+
+
+it('returns SystemUnavailable without setting a status error when validateAddress fails with 500', async () => {
+  const canadianAddress: Address = { ...changedHome, country: 'CA' };
+  const setAddressStatusErrorSpy = jest.spyOn(addressStore, 'setAddressStatusError');
+  const continuation = jest.fn((outcome: AddressValidationOutcome) => of(outcome));
+
+  jest
+    .spyOn(facade, 'validateAddress')
+    .mockReturnValue(
+      throwError(
+        () => new HttpErrorResponse({ status: 500, statusText: 'Internal Server Error' }),
+      ),
     );
-    return throwError(() => err);
-  }),
-  concatMap(outcome => continuation(outcome)),
-);
+
+  const result = await firstValueFrom(
+    facade.validateAddressAndContinue(canadianAddress, continuation),
+  );
+
+  expect(result).toEqual({
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+    address: canadianAddress,
+  });
+  expect(setAddressStatusErrorSpy).not.toHaveBeenCalled();
+  expect(continuation).toHaveBeenCalledWith({
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+    address: canadianAddress,
+  });
+});
 
