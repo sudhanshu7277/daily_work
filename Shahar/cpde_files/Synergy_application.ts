@@ -475,3 +475,26 @@ validateAddressAndContinue<T>(
 
 
 
+catchError(err => {
+  const httpError =
+    err instanceof HttpErrorResponse
+      ? err
+      : (err as { cause?: unknown })?.cause instanceof HttpErrorResponse
+        ? (err as { cause: HttpErrorResponse }).cause
+        : null;
+
+  if (httpError && httpError.status >= 500) {
+    this.addressStore.setAddressStatus(null, address.addressType);
+    const systemUnavailableOutcome: AddressValidationOutcome = {
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address,
+    };
+    return of(systemUnavailableOutcome);
+  }
+
+  this.addressStore.setAddressStatusError(
+    `Unable to validate address: ${describeApiError(err)}`,
+    address.addressType,
+  );
+  return throwError(() => err);
+}),
