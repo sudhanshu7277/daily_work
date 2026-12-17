@@ -261,4 +261,28 @@ get modalTitleKey(): string {
 "addressValidationChoiceRequired": "Confirmation de l'adresse requise",
 
 
+//////////////
+
+
+//// Exact Change in validateAddressAndContinue (address.facade.ts, lines 322–332)
+
+
+return this.validateAddress(address).pipe(
+  tap(() => this.addressStore.setAddressStatus(null, address.addressType)),
+  catchError(err => {
+    if (err instanceof HttpErrorResponse && err.status >= 500) {
+      this.addressStore.setAddressStatus(null, address.addressType);
+      return of({
+        kind: AddressValidationOutcomeKind.SystemUnavailable,
+        address,
+      });
+    }
+    this.addressStore.setAddressStatusError(
+      `Unable to validate address: ${describeApiError(err)}`,
+      address.addressType,
+    );
+    return throwError(() => err);
+  }),
+  concatMap(outcome => continuation(outcome)),
+);
 
