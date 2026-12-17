@@ -414,3 +414,64 @@ it('returns Continue when addressCC is absent on a Canadian address', async () =
   });
 });
 
+
+
+/// FINAL FIXES 
+
+
+// 1. validateAddressAndContinue (lines 318–344)
+
+// Replace lines 326–341 (catchError) so it checks both err and err.cause for an HttpErrorResponse with status >= 500:
+
+
+validateAddressAndContinue<T>(
+  address: Address,
+  continuation: (outcome: AddressValidationOutcome) => Observable<T>,
+): Observable<T> {
+  this.addressStore.setAddressStatus(AddressStatusState.Validating, address.addressType);
+
+  return this.validateAddress(address).pipe(
+    tap(() => this.addressStore.setAddressStatus(null, address.addressType)),
+    catchError(err => {
+      const httpError =
+        err instanceof HttpErrorResponse
+          ? err
+          : (err as { cause?: unknown })?.cause instanceof HttpErrorResponse
+            ? (err as { cause: HttpErrorResponse }).cause
+            : null;
+
+      if (httpError && httpError.status >= 500) {
+        this.addressStore.setAddressStatus(null, address.addressType);
+        const systemUnavailableOutcome: AddressValidationOutcome = {
+          kind: AddressValidationOutcomeKind.SystemUnavailable,
+          address,
+        };
+        return of(systemUnavailableOutcome);
+      }
+
+      this.addressStore.setAddressStatusError(
+        `Unable to validate address: ${describeApiError(err)}`,
+        address.addressType,
+      );
+      return throwError(() => err);
+    }),
+    concatMap(outcome => continuation(outcome)),
+  );
+}
+
+//### 2. `validateAddress` (lines 1059–1061)
+//Replace line **1060** so the original `err` is preserved as `cause` on the wrapped `Error`:
+
+//```ts
+    catchError(err =>
+      throwError(
+        () => new Error(`validateAddressCC failed: ${describeApiError(err)}`, { cause: err }),
+      ),
+    ),
+
+//Save `address.facade.ts` and re-run Jest (`npx jest src/app/core/facades/address.facade.spec.ts`) — all 80 tests should pass now.
+
+
+
+
+
