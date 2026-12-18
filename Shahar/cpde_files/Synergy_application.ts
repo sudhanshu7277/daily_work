@@ -508,17 +508,25 @@ return throwError(
 
 
 
+  replyCode,Description,Observed UI / Behavior,Actions,Status
+1000,ValidAddress,No modal displayed; proceeded directly along valid path (Request completed successfully.),N/A,PASS
+1001,ValidAddressWithMinorCorrections,Side-by-side Verify your address modal (Suggested: vs. You entered:) with CP standards copy,USE MY ADDRESS / USE SUGGESTED,PASS
+1002,InvalidAddress,Side-by-side Verify your address modal (Suggested: vs. You entered:) with CP standards copy,USE MY ADDRESS / USE SUGGESTED,PASS
+1003,ForeignAddress,No modal displayed; proceeded directly along valid path (Request completed successfully.),N/A,PASS
+1005,SystemUnavailable,The Postal Management system is unavailable at this time. modal,CANCEL / CONTINUE,PASS
+1006,GeneralError,The Postal Management system is unavailable at this time. modal,CANCEL / CONTINUE,PASS
+1007,SystemError,The Postal Management system is unavailable at this time. modal,CANCEL / CONTINUE,PASS
+empty/null,Forced SystemUnavailable,The Postal Management system is unavailable at this time. modal; CONTINUE submitted update successfully,CANCEL / CONTINUE,PASS
 
 
-
-  #,reasonCode,Validation Enum,Resulting Return Code,Status,Notes
-1,Z,PostalCodeCityError (14),InvalidPostalCode,PASS,Exact copy + RETURN / OVERRIDE
-2,D,MissingAptNumber (2),MissingUnitNumber,Pending screenshot,Blocked by PO Box Physical Address guard on Home screen earlier
-3,H,InvalidHouseNumber (5),InvalidStreetNumber,PASS,Exact copy + RETURN / OVERRIDE
-4,B,Insufficient (1),InvalidAddress,PASS,Exact copy + RETURN / OVERRIDE
-5,P,InvalidBoxNumber (10),InvalidDeliveryModeIndicator,PASS,Exact copy + RETURN / OVERRIDE
-6,M,MultipleMatch (7),InvalidAddress,PASS,Exact copy + RETURN / OVERRIDE
-7,R,RouteNotFound (11),InvalidDeliveryModeIndicator,PASS,Exact copy + RETURN / OVERRIDE
-8,X,ExtraInfoFound (13),Major-error path,PASS (minor UI/copy note),Side-by-side Verify your address modal with USE MY ADDRESS / USE SUGGESTED
-9,default / unknown,—,InvalidAddress,PASS,Fallback copy + RETURN / OVERRIDE
+  reasonCode,Enum / Condition,Observed UI / Copy,Actions,Status
+  Z,PostalCodeCityError,Exact AC2 copy,RETURN / OVERRIDE,PASS
+  D,MissingAptNumber,Verified with physical address context (note: PO Box guard triggers first if PO Box is selected),RETURN / OVERRIDE,PASS
+  H,InvalidHouseNumber,House number not found on street. / Please review and make the required changes.,RETURN / OVERRIDE,PASS
+  B,Insufficient,Insufficient or blank address information. / Please review and make the required changes.,RETURN / OVERRIDE,PASS
+  P,InvalidBoxNumber,Lockbox/bag/PO box range not found. / Please review and make the required changes.,RETURN / OVERRIDE,PASS
+  M,MultipleMatch,Multiple matches were found. / Please review and make the required changes.,RETURN / OVERRIDE,PASS
+  R,RouteNotFound,Route service identifier not found. / Please review and make the required changes.,RETURN / OVERRIDE,PASS
+  X,ExtraInfoFound,Side-by-side Verify your address (Suggested vs. You entered),USE MY ADDRESS / USE SUGGESTED,PASS
+  default / unknown,Fallback (InvalidAddress),Please review and make the required changes.,RETURN / OVERRIDE,PASS
 
