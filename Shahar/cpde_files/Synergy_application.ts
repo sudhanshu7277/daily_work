@@ -506,4 +506,19 @@ return throwError(
   () => new HttpErrorResponse({ status: 500, statusText: 'Internal Server Error' }),
 ).pipe(
 
-  
+
+
+
+
+
+  #,reasonCode,Validation Enum,Resulting Return Code,Status,Notes
+1,Z,PostalCodeCityError (14),InvalidPostalCode,PASS,Exact copy + RETURN / OVERRIDE
+2,D,MissingAptNumber (2),MissingUnitNumber,Pending screenshot,Blocked by PO Box Physical Address guard on Home screen earlier
+3,H,InvalidHouseNumber (5),InvalidStreetNumber,PASS,Exact copy + RETURN / OVERRIDE
+4,B,Insufficient (1),InvalidAddress,PASS,Exact copy + RETURN / OVERRIDE
+5,P,InvalidBoxNumber (10),InvalidDeliveryModeIndicator,PASS,Exact copy + RETURN / OVERRIDE
+6,M,MultipleMatch (7),InvalidAddress,PASS,Exact copy + RETURN / OVERRIDE
+7,R,RouteNotFound (11),InvalidDeliveryModeIndicator,PASS,Exact copy + RETURN / OVERRIDE
+8,X,ExtraInfoFound (13),Major-error path,PASS (minor UI/copy note),Side-by-side Verify your address modal with USE MY ADDRESS / USE SUGGESTED
+9,default / unknown,—,InvalidAddress,PASS,Fallback copy + RETURN / OVERRIDE
+
