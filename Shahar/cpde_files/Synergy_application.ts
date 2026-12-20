@@ -530,3 +530,43 @@ empty/null,Forced SystemUnavailable,The Postal Management system is unavailable 
   X,ExtraInfoFound,Side-by-side Verify your address (Suggested vs. You entered),USE MY ADDRESS / USE SUGGESTED,PASS
   default / unknown,Fallback (InvalidAddress),Please review and make the required changes.,RETURN / OVERRIDE,PASS
 
+
+  // 1. Update address-validation-dialog.component.html (line 38)
+
+// Right now line 38 always renders addressValidationHardReview for all 1004 subcodes.
+//  Swap it to use the dedicated Z review key when reasonKey === 'addressValidationReasonZ' 
+// so Z gets its exact French sentence (Veuillez vérifier l'adresse et apporter les corrections 
+// nécessaires.) while D, H, B, P, M, R, and default/unknown keep addressValidationHardReview:
+
+
+} @else if (hardValidationPrompt) {
+  @if (hardValidationPrompt.reasonKey !== 'addressValidationReasonDefault') {
+    <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
+  }
+  <p class="body-2">
+    {{ (hardValidationPrompt.reasonKey === 'addressValidationReasonZ'
+      ? 'addressValidationReasonZReview'
+      : 'addressValidationHardReview') | translate }}
+  </p>
+}
+
+
+
+// 2. Add addressValidationReasonZReview to both JSON files
+// src/assets/i18n/fr.json:
+
+"addressValidationReasonZReview": "Veuillez vérifier l'adresse et apporter les corrections nécessaires.",
+
+
+
+// src/assets/i18n/en.json:
+
+"addressValidationReasonZReview": "Please review the address and make the required changes.",
+
+
+// 3. Clean up the commented-out block (lines 83–95)
+
+// In address-validation-dialog.component.html, remove the old commented-out @else footer block (<!-- } @else { ... } -->) so the diff stays clean for review.
+
+// Once those three edits are in, you're completely done with the template and i18n changes. Save the files, run your unit tests for address-validation-dialog, and spot-check 1004 + Z in fr-CA to confirm the updated closing line renders properly.
+
