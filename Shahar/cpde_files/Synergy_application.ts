@@ -570,3 +570,43 @@ empty/null,Forced SystemUnavailable,The Postal Management system is unavailable 
 
 // Once those three edits are in, you're completely done with the template and i18n changes. Save the files, run your unit tests for address-validation-dialog, and spot-check 1004 + Z in fr-CA to confirm the updated closing line renders properly.
 
+
+
+
+// Here is the exact edit to make in src/app/core/mappers/api.to.address.ts:
+
+// 1. Import STREET_NAME_MAX_LENGTH
+
+// Add the import at the top of the file (around line 14):
+
+
+import { STREET_NAME_MAX_LENGTH } from '../validators/address-field.validators';
+
+
+
+// 2. Truncate streetName after stripping the delivery line (lines 32–36)
+
+// Replace lines 32–36 with:
+
+
+streetName: stripDeliveryLineFromStreetName(
+  dto.streetName ?? '',
+  dto.deliveryMode,
+  deliveryDetails,
+).slice(0, STREET_NAME_MAX_LENGTH),
+
+
+
+// Optional (Only if other fields from cc.net can also exceed limits)
+
+// If QA also reproduces this with city or region, you can reuse the constants already 
+// in address-field.validators.ts in the same return object:
+
+
+city: (dto.city ?? '').slice(0, CITY_MAX_LENGTH),
+region: (dto.region ?? '').slice(0, REGION_MAX_LENGTH),
+
+
+
+
+
