@@ -488,3 +488,36 @@ export function syncModalCloseTitle(
     });
   });
 }
+
+
+
+////// check all modals
+
+
+(() => {
+  const hit = (root) => {
+    const out = [];
+    const walk = (node) => {
+      if (!node || node.nodeType !== 1) return;
+      const el = node;
+      const t = el.getAttribute('title');
+      const a = el.getAttribute('aria-label');
+      if ((t && /close/i.test(t)) || (a && /close|fermer/i.test(a))) {
+        out.push({
+          tag: el.tagName,
+          id: el.id,
+          cls: el.className,
+          title: t,
+          ariaLabel: a,
+          root: el.getRootNode() === document ? 'document' : 'shadow',
+        });
+      }
+      el.childNodes.forEach(walk);
+      if (el.shadowRoot) el.shadowRoot.childNodes.forEach(walk);
+    };
+    walk(root);
+    return out;
+  };
+  console.table(hit(document.body));
+})();
+
