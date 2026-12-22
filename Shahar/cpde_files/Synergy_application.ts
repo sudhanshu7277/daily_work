@@ -762,3 +762,30 @@ export function syncModalCloseTitle(
 
 
 
+
+
+
+
+
+
+
+/// Check if syncModalCloseTitle even executed on /homeAddress/edit, and grab the exact button reference:
+
+const btn = document.querySelector('button.modal-close, [id$="-modal-close-button"]');
+console.log({
+  id: btn?.id,
+  title: btn?.getAttribute('title'),
+  ariaLabel: btn?.getAttribute('aria-label'),
+  iconTitle: btn?.querySelector('.icon.close')?.getAttribute('title'),
+});
+
+
+
+// Catch whatever is writing "Close" back (Angular binding, @abacus/ng, or a directive):
+
+const target = document.querySelector('button.modal-close, [id$="-modal-close-button"]');
+new MutationObserver((mutations) => {
+  for (const m of mutations) {
+    console.log('MUTATION', m.target, m.attributeName, m.target.getAttribute('title'));
+  }
+}).observe(target, { attributes: true, subtree: true, attributeFilter: ['title'] });
