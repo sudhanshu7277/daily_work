@@ -609,6 +609,9 @@ region: (dto.region ?? '').slice(0, REGION_MAX_LENGTH),
 
 // 1. NoLeadingWhitespaceDirective
 
+// 1. Fixed NoLeadingWhitespaceDirective.directive.ts
+
+
 import { Directive, ElementRef, HostListener, inject, Optional } from '@angular/core';
 import { NgControl } from '@angular/forms';
 
@@ -622,8 +625,9 @@ export class NoLeadingWhitespaceDirective {
   constructor(@Optional() private readonly ngControl: NgControl | null) {}
 
   @HostListener('keydown', ['$event'])
-  onKeyDown(event: KeyboardEvent): void {
-    if (event.key !== ' ') {
+  onKeyDown(event: Event): void {
+    const keyboardEvent = event as KeyboardEvent;
+    if (keyboardEvent.key !== ' ') {
       return;
     }
 
@@ -631,22 +635,22 @@ export class NoLeadingWhitespaceDirective {
     const selectionStart = input.selectionStart ?? 0;
     const selectionEnd = input.selectionEnd ?? 0;
 
-    // Block space if it would sit at the start of the value (including replacing from index 0)
     if (selectionStart === 0) {
-      event.preventDefault();
+      keyboardEvent.preventDefault();
     } else if (selectionEnd === 0 && input.value.length === 0) {
-      event.preventDefault();
+      keyboardEvent.preventDefault();
     }
   }
 
   @HostListener('paste', ['$event'])
-  onPaste(event: ClipboardEvent): void {
-    const pasted = event.clipboardData?.getData('text');
+  onPaste(event: Event): void {
+    const clipboardEvent = event as ClipboardEvent;
+    const pasted = clipboardEvent.clipboardData?.getData('text');
     if (!pasted || !/^\s/.test(pasted)) {
       return;
     }
 
-    event.preventDefault();
+    clipboardEvent.preventDefault();
 
     const input = this.el.nativeElement;
     const start = input.selectionStart ?? 0;
@@ -678,11 +682,106 @@ export class NoLeadingWhitespaceDirective {
     const input = this.el.nativeElement;
     input.value = value;
     input.setSelectionRange(caretPos, caretPos);
-
-    // Keep Reactive / Template-driven FormControl in sync without re-emitting an infinite loop
     this.ngControl?.control?.setValue(value, { emitEvent: false });
   }
 }
+
+
+
+// 2. Unit Test (NoLeadingWhitespaceDirective.directive.spec.ts)
+
+
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { By } from '@angular/platform-browser';
+import { NoLeadingWhitespaceDirective } from './NoLeadingWhitespaceDirective.directive';
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, NoLeadingWhitespaceDirective],
+  template: `
+    <input type="text" [formControl]="streetName" noLeadingWhitespace />
+  `,
+})
+class TestHostComponent {
+  streetName = new FormControl('');
+}
+
+describe('NoLeadingWhitespaceDirective', () => {
+  let fixture: ComponentFixture<TestHostComponent>;
+  let host: TestHostComponent;
+  let input: HTMLInputElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TestHostComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(TestHostComponent);
+    host = fixture.componentInstance;
+    fixture.detectChanges();
+    input = fixture.debugElement.query(By.css('input')).nativeElement;
+  });
+
+  it('should prevent typing a space at the beginning of an empty input', () => {
+    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    input.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('should allow typing a space after text', () => {
+    input.value = 'Main';
+    input.setSelectionRange(4, 4);
+
+    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    input.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('should prevent typing a space when caret is at index 0 of existing text', () => {
+    input.value = 'Main';
+    input.setSelectionRange(0, 0);
+
+    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    input.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('should ignore non-space keys', () => {
+    const event = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
+    input.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('should strip leading whitespace on input and sync the FormControl', () => {
+    input.value = '   Main St';
+    input.setSelectionRange(10, 10);
+    input.dispatchEvent(new Event('input'));
+
+    expect(input.value).toBe('Main St');
+    expect(host.streetName.value).toBe('Main St');
+  });
+
+  it('should strip leading whitespace when pasting at index 0', () => {
+    const pasteEvent = new Event('paste', { cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(pasteEvent, 'clipboardData', {
+      value: { getData: () => '   123 King St' },
+    });
+
+    input.setSelectionRange(0, 0);
+    input.dispatchEvent(pasteEvent);
+
+    expect(pasteEvent.defaultPrevented).toBe(true);
+    expect(input.value).toBe('123 King St');
+    expect(host.streetName.value).toBe('123 King St');
+  });
+});
+
 
 
 
