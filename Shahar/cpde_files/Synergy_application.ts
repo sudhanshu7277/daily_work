@@ -177,5 +177,24 @@ Injection: Add private readonly translate = inject(TranslateService); inside Cus
 Call site (onPhoneTabChange): Call syncModalCloseTitle(this.unsavedChangesModal, this.translate); right after this.unsavedChangesModal?.open().
 
 
+// Cleanest Way to Cover Both in CustomerSectionComponent
+// Keep the onPhoneTabChange call for #unsavedChangesModal:
+
+this.unsavedChangesModal?.open();
+syncModalCloseTitle(this.unsavedChangesModal, this.translate);
+
+
+
+// If the CASL modal is driven by caslEmails (no .open() in TS), add a small effect() 
+// in the constructor (or sync inside CaslConsentComponent when its modal opens):
+
+
+effect(() => {
+  if (this.caslEmails().length > 0) {
+    syncModalCloseTitle(this.caslModal, this.translate);
+  }
+});
+
+
 
 
