@@ -286,3 +286,30 @@ canDeactivate(): boolean | Observable<boolean> {
 
 
 
+//  contact-info.component.html
+
+// 1. Import TranslateService and syncModalCloseTitle
+// Add TranslateService to the @ngx-translate/core import and import the shared utility:
+
+
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { syncModalCloseTitle } from '../../core/utils/modal-close-title.util';
+
+
+// 2. Inject TranslateService inside ContactInfoComponent
+// Place it alongside hostBridge (around line 17):
+
+
+private readonly translate = inject(TranslateService);
+
+
+
+// 3. Sync #classicViewModal in openClassicViewConfirmation() (lines 23–25)
+//Call syncModalCloseTitle right after this.classicViewModal?.open():
+
+openClassicViewConfirmation(): void {
+  if (!this.classicView()) {
+    this.classicViewModal?.open();
+    syncModalCloseTitle(this.classicViewModal, this.translate);
+  }
+}
