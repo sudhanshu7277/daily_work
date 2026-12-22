@@ -125,4 +125,27 @@ set unsavedChangesModalRef(modal: ModalComponent | undefined) {
 }
 
 
+// Create src/app/core/utils/modal-close-title.util.ts (if you haven't already):
+
+import { TranslateService } from '@ngx-translate/core';
+import type { ModalComponent } from '@abacus/ng';
+
+export function syncModalCloseTitle(
+  modal: ModalComponent | null | undefined,
+  translate: TranslateService,
+  key = 'close',
+): void {
+  queueMicrotask(() => {
+    const closeBtn =
+      modal?.modalContainerEl?.nativeElement.querySelector<HTMLElement>(
+        'button[aria-label], .modal-close, [class*="close"]',
+      );
+    if (closeBtn) {
+      closeBtn.title = translate.instant(key);
+    }
+  });
+}
+
+
+
 
