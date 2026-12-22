@@ -521,3 +521,208 @@ export function syncModalCloseTitle(
   console.table(hit(document.body));
 })();
 
+
+
+//// LETS C
+
+
+import type { ModalComponent } from '@abacus/ng';
+import type { TranslateService } from '@ngx-translate/core';
+
+const CLOSE_BUTTON_SELECTOR =
+  'button.modal-close, button[id$="-modal-close-button"], button[aria-label*="close" i], button[aria-label*="fermer" i], button[title], button[aria-label]';
+
+const CLOSE_CHILD_SELECTOR = '.icon.close, [class*="close"], [title], svg';
+
+const activeObservers = new WeakMap<HTMLElement, MutationObserver>();
+
+function isHtmlElement(value: unknown): value is HTMLElement {
+  return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
+}
+
+function getNativeElement(ref: unknown): HTMLElement | null {
+  if (!ref || typeof ref !== 'object') return null;
+  const nativeElement = (ref as { nativeElement?: unknown }).nativeElement;
+  return isHtmlElement(nativeElement) ? nativeElement : null;
+}
+
+function getModalId(modal: ModalComponent | null | undefined): string | undefined {
+  if (!modal || typeof modal !== 'object') return undefined;
+  const id = (modal as unknown as Record<string, unknown>)['id'];
+  return typeof id === 'string' && id.length > 0 ? id : undefined;
+}
+
+function findCloseButton(root: ParentNode | null | undefined, modalId?: string): HTMLElement | null {
+  if (!root) return null;
+
+  if (modalId) {
+    const exactId = `${modalId}-modal-close-button`;
+    if ('getElementById' in root && typeof root.getElementById === 'function') {
+      const byId = (root as Document).getElementById(exactId);
+      if (isHtmlElement(byId)) return byId;
+    }
+
+    const byAttrId = root.querySelector<HTMLElement>(`[id="${exactId}"]`);
+    if (byAttrId) return byAttrId;
+  }
+
+  const direct = root.querySelector<HTMLElement>(CLOSE_BUTTON_SELECTOR);
+  if (direct) return direct;
+
+  for (const el of root.querySelectorAll<HTMLElement>('*')) {
+    if (el.shadowRoot) {
+      const nested = findCloseButton(el.shadowRoot, modalId);
+      if (nested) return nested;
+    }
+  }
+
+  return null;
+}
+
+export function applyCloseTitle(root: ParentNode, label: string, modalId?: string): boolean {
+  const closeBtn = findCloseButton(root, modalId);
+  if (!closeBtn) return false;
+
+  closeBtn.setAttribute('title', label);
+  closeBtn
+    .querySelectorAll<HTMLElement>(CLOSE_CHILD_SELECTOR)
+    .forEach((el) => {
+      if (el.hasAttribute('title') || el.classList.contains('close') || el.tagName === 'SVG') {
+        el.setAttribute('title', label);
+      }
+    });
+
+  return true;
+}
+
+function getModalRoots(modal: ModalComponent | null | undefined): HTMLElement[] {
+  const roots: HTMLElement[] = [];
+  const pushUnique = (el: HTMLElement | null | undefined): void => {
+    if (el && !roots.includes(el)) {
+      roots.push(el);
+    }
+  };
+
+  pushUnique(getNativeElement(modal?.modalContainerEl));
+
+  if (modal && typeof modal === 'object') {
+    const record = modal as unknown as Record<string, unknown>;
+    pushUnique(getNativeElement(record['elementRef']));
+    pushUnique(isHtmlElement(record['hostElement']) ? record['hostElement'] : null);
+  }
+
+  if (typeof document !== 'undefined') {
+    const modalId = getModalId(modal);
+    if (modalId) {
+      const byId = document.getElementById(modalId);
+      pushUnique(byId?.closest<HTMLElement>('aba-modal, [role="dialog"], .modal') ?? byId);
+
+      const closeBtnById = document.getElementById(`${modalId}-modal-close-button`);
+      pushUnique(
+        closeBtnById?.closest<HTMLElement>('aba-modal, [role="dialog"], .modal') ?? closeBtnById,
+      );
+    }
+
+    pushUnique(
+      document.querySelector<HTMLElement>(
+        'aba-modal.open, aba-modal[open], [role="dialog"][aria-modal="true"], .modal.show',
+      ),
+    );
+  }
+
+  return roots;
+}
+
+function guardCloseButtonTitle(root: ParentNode, label: string, modalId?: string): boolean {
+  const applied = applyCloseTitle(root, label, modalId);
+  const closeBtn = findCloseButton(root, modalId);
+  if (!applied || !closeBtn || typeof MutationObserver === 'undefined') {
+    return applied;
+  }
+
+  activeObservers.get(closeBtn)?.disconnect();
+
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    applyCloseTitle(closeBtn.parentNode ?? root, label, modalId);
+    observer.observe(closeBtn, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['title'],
+    });
+  });
+
+  observer.observe(closeBtn, {
+    attributes: true,
+    subtree: true,
+    attributeFilter: ['title'],
+  });
+
+  activeObservers.set(closeBtn, observer);
+
+  window.setTimeout(() => {
+    observer.disconnect();
+    if (activeObservers.get(closeBtn) === observer) {
+      activeObservers.delete(closeBtn);
+    }
+  }, 5000);
+
+  return true;
+}
+
+function resolveCloseLabel(translate: TranslateService, key: string): string {
+  const currentLang = translate.currentLang || translate.getDefaultLang?.() || '';
+  const instant = translate.instant(key);
+
+  if (instant && instant !== key && instant.toLowerCase() !== 'close') {
+    return instant;
+  }
+
+  if (currentLang.toLowerCase().startsWith('fr')) {
+    return 'Fermer';
+  }
+
+  return instant || 'Fermer';
+}
+
+export function syncModalCloseTitle(
+  modal: ModalComponent | null | undefined,
+  translate: TranslateService,
+  key = 'close',
+): void {
+  const label = resolveCloseLabel(translate, key);
+  const modalId = getModalId(modal);
+
+  const run = (): boolean => {
+    for (const root of getModalRoots(modal)) {
+      if (guardCloseButtonTitle(root, label, modalId)) {
+        return true;
+      }
+    }
+
+    if (typeof document !== 'undefined' && guardCloseButtonTitle(document, label, modalId)) {
+      return true;
+    }
+
+    return false;
+  };
+
+  queueMicrotask(() => {
+    if (run()) return;
+
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        if (run()) return;
+        window.setTimeout(() => {
+          run();
+        }, 0);
+      });
+    } else {
+      window.setTimeout(() => {
+        run();
+      }, 0);
+    }
+  });
+}
+
+
