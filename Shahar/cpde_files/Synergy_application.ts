@@ -789,3 +789,18 @@ new MutationObserver((mutations) => {
     console.log('MUTATION', m.target, m.attributeName, m.target.getAttribute('title'));
   }
 }).observe(target, { attributes: true, subtree: true, attributeFilter: ['title'] });
+
+
+///////////
+
+
+
+new MutationObserver((mutations) => {
+  for (const m of mutations) {
+    const el = m.target;
+    if (el instanceof HTMLElement && el.matches('button.modal-close, [id$="-modal-close-button"], .icon.close')) {
+      console.log('MUTATION', el.id || el.className, m.attributeName, el.getAttribute('title'));
+    }
+  }
+}).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['title'] });
+
