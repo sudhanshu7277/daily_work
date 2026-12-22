@@ -101,4 +101,28 @@ openDeleteModal(): void {
 }
 
 
+// address-page-base.component
+
+// Exact Changes for address-page-base.component.ts
+// Inject TranslateService and import syncModalCloseTitle:
+
+import { Component, EventEmitter, Input, Output, ViewChild, inject } from '@angular/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { syncModalCloseTitle } from '../../core/utils/modal-close-title.util';
+
+
+
+// Sync the close title inside unsavedChangesModalRef (lines 49–54):
+
+private readonly translate = inject(TranslateService);
+
+@ViewChild('unsavedChangesModal')
+set unsavedChangesModalRef(modal: ModalComponent | undefined) {
+  if (modal) {
+    syncModalCloseTitle(modal, this.translate);
+    this.unsavedModalReady.emit(modal);
+  }
+}
+
+
 
