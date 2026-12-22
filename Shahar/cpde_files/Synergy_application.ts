@@ -804,3 +804,26 @@ new MutationObserver((mutations) => {
   }
 }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['title'] });
 
+
+
+/// Smallest Fix in address-page-base.component.ts
+//Keep a reference to the modal instance and re-sync on onStayClick() / onLeaveClick() 
+// (or expose a helper method for the host page to call right after .open()):
+
+
+private unsavedModal?: ModalComponent;
+
+@ViewChild('unsavedChangesModal')
+set unsavedChangesModalRef(modal: ModalComponent | undefined) {
+  this.unsavedModal = modal;
+  if (modal) {
+    syncModalCloseTitle(modal, this.translate);
+    this.unsavedModalReady.emit(modal);
+  }
+}
+
+syncUnsavedModalCloseTitle(): void {
+  syncModalCloseTitle(this.unsavedModal, this.translate);
+}
+
+
