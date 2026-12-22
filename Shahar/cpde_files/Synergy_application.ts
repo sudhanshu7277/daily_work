@@ -726,3 +726,39 @@ export function syncModalCloseTitle(
 }
 
 
+
+///// MOSTLY FINAL
+
+
+import type { ModalComponent } from '@abacus/ng';
+import type { TranslateService } from '@ngx-translate/core';
+
+export function syncModalCloseTitle(
+  modal: ModalComponent | null | undefined,
+  translate: TranslateService,
+  key = 'close',
+): void {
+  const translated = translate.instant(key);
+  const label = translated && translated !== key ? translated : 'Fermer';
+  const id = (modal as unknown as { id?: string } | null | undefined)?.id;
+
+  const apply = (): boolean => {
+    const btn =
+      (id ? document.getElementById(`${id}-modal-close-button`) : null) ??
+      document.querySelector<HTMLElement>('button.modal-close');
+    if (!btn) return false;
+
+    btn.setAttribute('title', label);
+    btn.querySelectorAll<HTMLElement>('.icon.close, [title]').forEach((el) => {
+      el.setAttribute('title', label);
+    });
+    return true;
+  };
+
+  queueMicrotask(() => {
+    if (!apply()) requestAnimationFrame(() => apply());
+  });
+}
+
+
+
