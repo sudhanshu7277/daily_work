@@ -378,7 +378,17 @@ import type { ModalComponent } from '@abacus/ng';
 import type { TranslateService } from '@ngx-translate/core';
 
 const CLOSE_SELECTOR =
-  'button[aria-label*="close" i], button[title], .modal-close, [class*="close"]';
+  'button[aria-label*="close" i], button[aria-label*="fermer" i], button[title], .modal-close, [class*="close"]';
+
+function isElement(value: unknown): value is HTMLElement {
+  return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
+}
+
+function getNativeElement(ref: unknown): HTMLElement | null {
+  if (!ref || typeof ref !== 'object') return null;
+  const nativeElement = (ref as { nativeElement?: unknown }).nativeElement;
+  return isElement(nativeElement) ? nativeElement : null;
+}
 
 function findCloseElement(root: ParentNode | null | undefined): HTMLElement | null {
   if (!root) return null;
@@ -392,7 +402,61 @@ function findCloseElement(root: ParentNode | null | undefined): HTMLElement | nu
       if (nested) return nested;
     }
   }
+
   return null;
+}
+
+function getModalRoots(modal: ModalComponent | null | undefined): HTMLElement[] {
+  const roots: HTMLElement[] = [];
+  const pushUnique = (el: HTMLElement | null | undefined): void => {
+    if (el && !roots.includes(el)) {
+      roots.push(el);
+    }
+  };
+
+  pushUnique(getNativeElement(modal?.modalContainerEl));
+
+  if (modal && typeof modal === 'object') {
+    const record = modal as unknown as Record<string, unknown>;
+    pushUnique(getNativeElement(record['elementRef']));
+    pushUnique(isElement(record['hostElement']) ? record['hostElement'] : null);
+  }
+
+  if (typeof document !== 'undefined') {
+    const modalId =
+      modal && typeof modal === 'object'
+        ? (modal as unknown as Record<string, unknown>)['id']
+        : undefined;
+
+    if (typeof modalId === 'string' && modalId.length > 0) {
+      const byId = document.getElementById(modalId);
+      pushUnique(byId?.closest<HTMLElement>('aba-modal, [role="dialog"], .modal') ?? byId);
+    }
+
+    pushUnique(
+      document.querySelector<HTMLElement>(
+        'aba-modal.open, aba-modal[open], [role="dialog"][aria-modal="true"], .modal.show',
+      ),
+    );
+  }
+
+  return roots;
+}
+
+function applyTitleToRoot(root: ParentNode, label: string): boolean {
+  const closeBtn = findCloseElement(root);
+  if (!closeBtn) return false;
+
+  closeBtn.setAttribute('title', label);
+
+  const titledDescendants = closeBtn.querySelectorAll<HTMLElement>('[title], svg, span');
+  for (const child of titledDescendants) {
+    if (child.hasAttribute('title') || child.tagName === 'SVG') {
+      child.setAttribute('title', label);
+    }
+  }
+
+  return true;
 }
 
 export function syncModalCloseTitle(
@@ -400,31 +464,12 @@ export function syncModalCloseTitle(
   translate: TranslateService,
   key = 'close',
 ): void {
-  const label = translate.instant(key);
-  if (!label || label === key) return;
+  const translated = translate.instant(key);
+  const label = translated && translated !== key ? translated : 'Fermer';
 
-  const apply = (): boolean => {
-    const modalAny = modal as
-      | (ModalComponent & {
-          elementRef?: { nativeElement?: HTMLElement };
-          hostElement?: HTMLElement;
-        })
-      | null
-      | undefined;
-
-    const roots: Array<ParentNode | null | undefined> = [
-      modal?.modalContainerEl?.nativeElement,
-      modalAny?.elementRef?.nativeElement,
-      modalAny?.hostElement,
-      document.querySelector('.aba-modal.open, .modal.show, aba-modal'),
-    ];
-
-    for (const root of roots) {
-      const closeBtn = findCloseElement(root);
-      if (closeBtn) {
-        closeBtn.setAttribute('title', label);
-        const titledChild = closeBtn.querySelector<HTMLElement>('[title]');
-        titledChild?.setAttribute('title', label);
+  const run = (): boolean => {
+    for (const root of getModalRoots(modal)) {
+      if (applyTitleToRoot(root, label)) {
         return true;
       }
     }
@@ -432,10 +477,14 @@ export function syncModalCloseTitle(
   };
 
   queueMicrotask(() => {
-    if (!apply()) {
-      requestAnimationFrame(() => {
-        apply();
-      });
-    }
+    if (run()) return;
+
+    requestAnimationFrame(() => {
+      if (run()) return;
+
+      setTimeout(() => {
+        run();
+      }, 0);
+    });
   });
 }
