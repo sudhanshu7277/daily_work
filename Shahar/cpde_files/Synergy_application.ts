@@ -369,3 +369,73 @@ setUnsavedChangesModal(modal: ModalComponent): void {
 
 
 
+////  Drop-In Fix for src/app/core/utils/modal-close-title.util.ts
+// Broaden the lookup from modalContainerEl to the modal's host/document fallback (including shadow roots),
+//  re-check after a frame if needed, and update both title and aria-label when present:
+
+
+import type { ModalComponent } from '@abacus/ng';
+import type { TranslateService } from '@ngx-translate/core';
+
+const CLOSE_SELECTOR =
+  'button[aria-label*="close" i], button[title], .modal-close, [class*="close"]';
+
+function findCloseElement(root: ParentNode | null | undefined): HTMLElement | null {
+  if (!root) return null;
+
+  const direct = root.querySelector<HTMLElement>(CLOSE_SELECTOR);
+  if (direct) return direct;
+
+  for (const el of root.querySelectorAll<HTMLElement>('*')) {
+    if (el.shadowRoot) {
+      const nested = findCloseElement(el.shadowRoot);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+export function syncModalCloseTitle(
+  modal: ModalComponent | null | undefined,
+  translate: TranslateService,
+  key = 'close',
+): void {
+  const label = translate.instant(key);
+  if (!label || label === key) return;
+
+  const apply = (): boolean => {
+    const modalAny = modal as
+      | (ModalComponent & {
+          elementRef?: { nativeElement?: HTMLElement };
+          hostElement?: HTMLElement;
+        })
+      | null
+      | undefined;
+
+    const roots: Array<ParentNode | null | undefined> = [
+      modal?.modalContainerEl?.nativeElement,
+      modalAny?.elementRef?.nativeElement,
+      modalAny?.hostElement,
+      document.querySelector('.aba-modal.open, .modal.show, aba-modal'),
+    ];
+
+    for (const root of roots) {
+      const closeBtn = findCloseElement(root);
+      if (closeBtn) {
+        closeBtn.setAttribute('title', label);
+        const titledChild = closeBtn.querySelector<HTMLElement>('[title]');
+        titledChild?.setAttribute('title', label);
+        return true;
+      }
+    }
+    return false;
+  };
+
+  queueMicrotask(() => {
+    if (!apply()) {
+      requestAnimationFrame(() => {
+        apply();
+      });
+    }
+  });
+}
