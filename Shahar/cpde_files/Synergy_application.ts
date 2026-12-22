@@ -313,3 +313,59 @@ openClassicViewConfirmation(): void {
     syncModalCloseTitle(this.classicViewModal, this.translate);
   }
 }
+
+
+
+
+// These screenshots confirm the exact .open() call sites in home-address.component.ts for both 
+// modals (in addition to the [showModal] signals you showed earlier).
+
+
+// Exact Changes for home-address.component.ts
+//  Imports (add TranslateService to @ngx-translate/core, and import syncModalCloseTitle):
+
+
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { syncModalCloseTitle } from '../../core/utils/modal-close-title.util';
+
+
+
+// Inject TranslateService (alongside addressFacade / addressStore):
+
+private readonly translate = inject(TranslateService);
+
+
+
+// Call syncModalCloseTitle after .open() at all 3 sites:
+// onPrimaryAction (lines 254–257 — #nonPhysicalAddressModal):
+
+if (this.hasNextForm) {
+  this.isNonPhysicalAddressModalOpen.set(true);
+  this.nonPhysicalAddressModal?.open();
+  syncModalCloseTitle(this.nonPhysicalAddressModal, this.translate);
+  return;
+}
+
+
+// openDeletePhysicalAddressModal (lines 335–338 — #deletePhysicalAddressModal):
+
+private openDeletePhysicalAddressModal(): void {
+  this.isDeletePhysicalAddressModalOpen.set(true);
+  this.deletePhysicalAddressModal?.open();
+  syncModalCloseTitle(this.deletePhysicalAddressModal, this.translate);
+}
+
+
+// setUnsavedChangesModal (lines 172–174) (if you keep the inherited modal setter helper):
+
+setUnsavedChangesModal(modal: ModalComponent): void {
+  this.unsavedChangesModal = modal;
+  syncModalCloseTitle(modal, this.translate);
+}
+
+
+
+
+
+
+
