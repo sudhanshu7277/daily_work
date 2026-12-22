@@ -252,7 +252,36 @@ markInvalid(index: number) {
 
 
 
+// account-phone-number.component.html already has [ariaLabelClose]="'close' |
+//  translate" properly bound on #unsavedChangesModal (line 209).
 
+
+/// 1. Import TranslateService and syncModalCloseTitle
+// Update your @ngx-translate/core import to include TranslateService, and import the shared utility:
+
+
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { syncModalCloseTitle } from '../../core/utils/modal-close-title.util';
+
+
+// 2. Inject TranslateService inside AccountPhoneNumberComponent
+// Place it alongside your other inject(...) calls (lines 133–139):
+
+private readonly translate = inject(TranslateService);
+
+
+// 3. Sync #unsavedChangesModal in canDeactivate() (lines 311–317)
+//Add the call right after this.unsavedChangesModal.open():
+
+
+canDeactivate(): boolean | Observable<boolean> {
+  if (!this.hasUnsavedChanges()) return true;
+  if (!this.unsavedChangesModal) return true; // modal not mounted - allow navigation
+  this.deactivateSubject = new Subject<boolean>();
+  this.unsavedChangesModal.open();
+  syncModalCloseTitle(this.unsavedChangesModal, this.translate);
+  return this.deactivateSubject.asObservable();
+}
 
 
 
