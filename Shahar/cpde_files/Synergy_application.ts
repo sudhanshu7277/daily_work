@@ -672,3 +672,70 @@ onStreetNameInput(event: Event): void {
 "phoneType.mobile": "Appareil mobile",
 "phoneType.pager": "Téléavertisseur",
 "phoneType.ttyTdd": "TTY / ATS",
+
+
+
+// 1. Fix the quotes in address-validation-dialog.component.html (line 6)
+
+//Right now line 6 is [ariaLabelClose]="close | translate" without single quotes around close, 
+// which is why it has the red squiggle. Wrap close in single quotes so Angular passes the translation key string 'close':
+
+
+<aba-modal
+  #validationModal
+  id="address-validation-dialog"
+  [showModal]="!!prompt"
+  [modalTitle]="modalTitleKey | translate"
+  [ariaLabelClose]="'close' | translate"
+  (modalClosed)="onModalClosed()"
+>
+
+
+
+// 2. Sync the hover title in address-validation-dialog.component.ts
+
+// Because @abacus/ng's ModalComponent doesn't expose a title input (only ariaLabelClose), 
+// add TranslateService and update the close button's title attribute inside ngOnChanges() 
+// right after open() runs. Also remove the leftover console.log on line 105 before committing.
+
+
+// 1. Update imports at the top
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+  inject,
+} from '@angular/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+
+
+
+
+// 2. Inside AddressValidationDialogComponent
+private readonly translate = inject(TranslateService);
+
+ngOnChanges(): void {
+  if (this.prompt) {
+    queueMicrotask(() => {
+      this.validationModal?.open();
+      const closeBtn = this.validationModal?.modalContainerEl?.nativeElement.querySelector<HTMLElement>(
+        'button[aria-label], .modal-close, [class*="close"]'
+      );
+      if (closeBtn) {
+        closeBtn.title = this.translate.instant('close');
+      }
+    });
+  }
+}
+
+
+
+// 3. Clean up line 105
+onModalClosed(): void {
+  this.choice.emit(this.choiceOnClose ?? AddressValidationChoice.Cancel);
+  this.choiceOnClose = null;
+}
+
