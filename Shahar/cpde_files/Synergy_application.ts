@@ -607,202 +607,68 @@ city: (dto.city ?? '').slice(0, CITY_MAX_LENGTH),
 region: (dto.region ?? '').slice(0, REGION_MAX_LENGTH),
 
 
-// 1. NoLeadingWhitespaceDirective
+// 1. Utils Function (src/app/core/utils/whitespace.util.ts)
 
-// 1. Fixed NoLeadingWhitespaceDirective.directive.ts
+import { AbstractControl } from '@angular/forms';
 
-
-import { Directive, ElementRef, HostListener, inject, Optional } from '@angular/core';
-import { NgControl } from '@angular/forms';
-
-@Directive({
-  selector: 'input[noLeadingWhitespace], textarea[noLeadingWhitespace]',
-  standalone: true,
-})
-export class NoLeadingWhitespaceDirective {
-  private readonly el = inject<ElementRef<HTMLInputElement | HTMLTextAreaElement>>(ElementRef);
-
-  constructor(@Optional() private readonly ngControl: NgControl | null) {}
-
-  @HostListener('keydown', ['$event'])
-  onKeyDown(event: Event): void {
-    const keyboardEvent = event as KeyboardEvent;
-    if (keyboardEvent.key !== ' ') {
-      return;
-    }
-
-    const input = this.el.nativeElement;
-    const selectionStart = input.selectionStart ?? 0;
-    const selectionEnd = input.selectionEnd ?? 0;
-
-    if (selectionStart === 0) {
-      keyboardEvent.preventDefault();
-    } else if (selectionEnd === 0 && input.value.length === 0) {
-      keyboardEvent.preventDefault();
-    }
+/**
+ * Strips leading whitespace from an input element and syncs the control if provided.
+ * Returns true if the value was modified.
+ */
+export function stripLeadingWhitespaceOnInput(
+  input: HTMLInputElement | HTMLTextAreaElement | null | undefined,
+  control?: AbstractControl | null,
+): boolean {
+  if (!input) {
+    return false;
   }
 
-  @HostListener('paste', ['$event'])
-  onPaste(event: Event): void {
-    const clipboardEvent = event as ClipboardEvent;
-    const pasted = clipboardEvent.clipboardData?.getData('text');
-    if (!pasted || !/^\s/.test(pasted)) {
-      return;
-    }
-
-    clipboardEvent.preventDefault();
-
-    const input = this.el.nativeElement;
-    const start = input.selectionStart ?? 0;
-    const end = input.selectionEnd ?? 0;
-    const current = input.value;
-
-    const cleanedPaste = start === 0 ? pasted.replace(/^\s+/, '') : pasted;
-    const nextValue = current.slice(0, start) + cleanedPaste + current.slice(end);
-    const nextCaret = start + cleanedPaste.length;
-
-    this.applyValue(nextValue, nextCaret);
+  const trimmed = input.value.trimStart();
+  if (trimmed === input.value) {
+    return false;
   }
 
-  @HostListener('input')
-  onInput(): void {
-    const input = this.el.nativeElement;
-    if (!/^\s+/.test(input.value)) {
-      return;
-    }
+  const removed = input.value.length - trimmed.length;
+  const nextCaret = Math.max(0, (input.selectionStart ?? 0) - removed);
 
-    const trimmed = input.value.replace(/^\s+/, '');
-    const removedCount = input.value.length - trimmed.length;
-    const nextCaret = Math.max(0, (input.selectionStart ?? 0) - removedCount);
+  input.value = trimmed;
+  input.setSelectionRange(nextCaret, nextCaret);
+  control?.setValue(trimmed, { emitEvent: false });
 
-    this.applyValue(trimmed, nextCaret);
-  }
-
-  private applyValue(value: string, caretPos: number): void {
-    const input = this.el.nativeElement;
-    input.value = value;
-    input.setSelectionRange(caretPos, caretPos);
-    this.ngControl?.control?.setValue(value, { emitEvent: false });
-  }
+  return true;
 }
 
 
+// 2. Calling It on (input)
 
-// 2. Unit Test (NoLeadingWhitespaceDirective.directive.spec.ts)
-
-
-import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { By } from '@angular/platform-browser';
-import { NoLeadingWhitespaceDirective } from './NoLeadingWhitespaceDirective.directive';
-
-@Component({
-  standalone: true,
-  imports: [ReactiveFormsModule, NoLeadingWhitespaceDirective],
-  template: `
-    <input type="text" [formControl]="streetName" noLeadingWhitespace />
-  `,
-})
-class TestHostComponent {
-  streetName = new FormControl('');
+onStreetNameInput(event: Event): void {
+  const input = event.target as HTMLInputElement | null;
+  stripLeadingWhitespaceOnInput(input, this.parentForm?.get('streetName'));
 }
 
-describe('NoLeadingWhitespaceDirective', () => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
-  let input: HTMLInputElement;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    fixture.detectChanges();
-    input = fixture.debugElement.query(By.css('input')).nativeElement;
-  });
-
-  it('should prevent typing a space at the beginning of an empty input', () => {
-    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
-    input.dispatchEvent(event);
-
-    expect(event.defaultPrevented).toBe(true);
-  });
-
-  it('should allow typing a space after text', () => {
-    input.value = 'Main';
-    input.setSelectionRange(4, 4);
-
-    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
-    input.dispatchEvent(event);
-
-    expect(event.defaultPrevented).toBe(false);
-  });
-
-  it('should prevent typing a space when caret is at index 0 of existing text', () => {
-    input.value = 'Main';
-    input.setSelectionRange(0, 0);
-
-    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
-    input.dispatchEvent(event);
-
-    expect(event.defaultPrevented).toBe(true);
-  });
-
-  it('should ignore non-space keys', () => {
-    const event = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
-    input.dispatchEvent(event);
-
-    expect(event.defaultPrevented).toBe(false);
-  });
-
-  it('should strip leading whitespace on input and sync the FormControl', () => {
-    input.value = '   Main St';
-    input.setSelectionRange(10, 10);
-    input.dispatchEvent(new Event('input'));
-
-    expect(input.value).toBe('Main St');
-    expect(host.streetName.value).toBe('Main St');
-  });
-
-  it('should strip leading whitespace when pasting at index 0', () => {
-    const pasteEvent = new Event('paste', { cancelable: true }) as ClipboardEvent;
-    Object.defineProperty(pasteEvent, 'clipboardData', {
-      value: { getData: () => '   123 King St' },
-    });
-
-    input.setSelectionRange(0, 0);
-    input.dispatchEvent(pasteEvent);
-
-    expect(pasteEvent.defaultPrevented).toBe(true);
-    expect(input.value).toBe('123 King St');
-    expect(host.streetName.value).toBe('123 King St');
-  });
-});
-
-
-
-
-// 2. Usage
-
-<!-- Reactive Forms -->
 <input
   type="text"
+  class="input text"
+  name="streetName"
+  id="streetName"
   formControlName="streetName"
-  noLeadingWhitespace
-/>
-
-<!-- Standalone / Template-driven -->
-<input
-  type="text"
-  [(ngModel)]="address.streetName"
-  noLeadingWhitespace
+  [mask]="streetNameMask"
+  [patterns]="c2MaskPatterns"
+  [dropSpecialCharacters]="false"
+  [validation]="false"
+  (input)="onStreetNameInput($event)"
 />
 
 
 
 
+// In src/assets/i18n/fr.json (lines 296–300), update only phoneType.mobile and phoneType.ttyTdd to match 
+// Copy dec V2 (the other three already match):
 
 
+"phoneType.landline": "Téléphone filaire",
+"phoneType.fax": "Télécopieur",
+"phoneType.mobile": "Appareil mobile",
+"phoneType.pager": "Téléavertisseur",
+"phoneType.ttyTdd": "TTY / ATS",
