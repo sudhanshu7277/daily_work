@@ -148,4 +148,25 @@ export function syncModalCloseTitle(
 
 
 
+// Exact Changes for country-radio-group.component.ts
+// Add TranslateService and syncModalCloseTitle imports:
+
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { syncModalCloseTitle } from '../../core/utils/modal-close-title.util';
+
+
+// Inject TranslateService inside CountryRadioGroupComponent:
+
+private readonly translate = inject(TranslateService);
+
+
+//Sync the close title right after .open() in holdCountrySwitch (lines 75–78):
+
+this.pendingCountryRadio = radio;
+this.isCountrySwitchModalOpen.set(true);
+this.countrySwitchModal?.open();
+syncModalCloseTitle(this.countrySwitchModal, this.translate);
+
+
+
 
