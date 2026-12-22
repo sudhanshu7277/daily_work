@@ -71,3 +71,34 @@ openDeletePhoneModal(acc: AccountViewModel): void {
 }
 
 
+
+// Both .open() call sites are right there in address-cards.component.ts—openValidityModal() at line 255 and openDeleteModal() at line 280.
+
+// Exact Changes for address-cards.component.ts
+// Import syncModalCloseTitle (near the top of the file alongside your other imports):
+
+import { syncModalCloseTitle } from '../../core/utils/modal-close-title.util';
+
+
+
+//Update openValidityModal() (lines 249–256):
+
+openValidityModal(): void {
+  this.closeMenu();
+  if (this.isMarkingInvalid) {
+    this.validityModalOpened.emit();
+  }
+  this.validityModal?.open();
+  syncModalCloseTitle(this.validityModal, this.translate);
+}
+
+
+// Update openDeleteModal() (lines 279–282):
+
+openDeleteModal(): void {
+  this.deleteModal?.open();
+  syncModalCloseTitle(this.deleteModal, this.translate);
+}
+
+
+
