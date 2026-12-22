@@ -876,3 +876,61 @@ export function syncModalCloseTitle(
 >
 
 
+
+///////
+
+
+
+
+import type { ModalComponent } from '@abacus/ng';
+import type { TranslateService } from '@ngx-translate/core';
+
+type CloseIconConfig = {
+  name?: string;
+  title?: string;
+  color?: string;
+  size?: string;
+};
+
+export function syncModalCloseTitle(
+  modal: ModalComponent | null | undefined,
+  translate: TranslateService,
+  key = 'close',
+): void {
+  if (!modal) return;
+
+  const translated = translate.instant(key);
+  const label = translated && translated !== key ? translated : 'Fermer';
+
+  const modalWithIcon = modal as unknown as {
+    id?: string;
+    closeIcon?: CloseIconConfig;
+  };
+
+  if (modalWithIcon.closeIcon && typeof modalWithIcon.closeIcon === 'object') {
+    modalWithIcon.closeIcon = { ...modalWithIcon.closeIcon, title: label };
+  }
+
+  const applyDom = (): boolean => {
+    const id = modalWithIcon.id;
+    const btn =
+      (id ? document.getElementById(`${id}-modal-close-button`) : null) ??
+      document.querySelector<HTMLElement>('button.modal-close');
+    if (!btn) return false;
+
+    btn.setAttribute('title', label);
+    btn.querySelectorAll<HTMLElement>('.icon.close, [title]').forEach((el) => {
+      el.setAttribute('title', label);
+    });
+    return true;
+  };
+
+  queueMicrotask(() => {
+    if (!applyDom()) {
+      requestAnimationFrame(() => applyDom());
+    }
+  });
+}
+
+
+
