@@ -168,5 +168,14 @@ this.countrySwitchModal?.open();
 syncModalCloseTitle(this.countrySwitchModal, this.translate);
 
 
+// customer-section.component
+
+
+Exact Wrap-Up for customer-section.component.ts
+Imports: Add TranslateService from @ngx-translate/core and syncModalCloseTitle from ../../core/utils/modal-close-title.util.
+Injection: Add private readonly translate = inject(TranslateService); inside CustomerSectionComponent.
+Call site (onPhoneTabChange): Call syncModalCloseTitle(this.unsavedChangesModal, this.translate); right after this.unsavedChangesModal?.open().
+
+
 
 
