@@ -607,6 +607,103 @@ city: (dto.city ?? '').slice(0, CITY_MAX_LENGTH),
 region: (dto.region ?? '').slice(0, REGION_MAX_LENGTH),
 
 
+// 1. NoLeadingWhitespaceDirective
+
+import { Directive, ElementRef, HostListener, inject, Optional } from '@angular/core';
+import { NgControl } from '@angular/forms';
+
+@Directive({
+  selector: 'input[noLeadingWhitespace], textarea[noLeadingWhitespace]',
+  standalone: true,
+})
+export class NoLeadingWhitespaceDirective {
+  private readonly el = inject<ElementRef<HTMLInputElement | HTMLTextAreaElement>>(ElementRef);
+
+  constructor(@Optional() private readonly ngControl: NgControl | null) {}
+
+  @HostListener('keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    if (event.key !== ' ') {
+      return;
+    }
+
+    const input = this.el.nativeElement;
+    const selectionStart = input.selectionStart ?? 0;
+    const selectionEnd = input.selectionEnd ?? 0;
+
+    // Block space if it would sit at the start of the value (including replacing from index 0)
+    if (selectionStart === 0) {
+      event.preventDefault();
+    } else if (selectionEnd === 0 && input.value.length === 0) {
+      event.preventDefault();
+    }
+  }
+
+  @HostListener('paste', ['$event'])
+  onPaste(event: ClipboardEvent): void {
+    const pasted = event.clipboardData?.getData('text');
+    if (!pasted || !/^\s/.test(pasted)) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const input = this.el.nativeElement;
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    const current = input.value;
+
+    const cleanedPaste = start === 0 ? pasted.replace(/^\s+/, '') : pasted;
+    const nextValue = current.slice(0, start) + cleanedPaste + current.slice(end);
+    const nextCaret = start + cleanedPaste.length;
+
+    this.applyValue(nextValue, nextCaret);
+  }
+
+  @HostListener('input')
+  onInput(): void {
+    const input = this.el.nativeElement;
+    if (!/^\s+/.test(input.value)) {
+      return;
+    }
+
+    const trimmed = input.value.replace(/^\s+/, '');
+    const removedCount = input.value.length - trimmed.length;
+    const nextCaret = Math.max(0, (input.selectionStart ?? 0) - removedCount);
+
+    this.applyValue(trimmed, nextCaret);
+  }
+
+  private applyValue(value: string, caretPos: number): void {
+    const input = this.el.nativeElement;
+    input.value = value;
+    input.setSelectionRange(caretPos, caretPos);
+
+    // Keep Reactive / Template-driven FormControl in sync without re-emitting an infinite loop
+    this.ngControl?.control?.setValue(value, { emitEvent: false });
+  }
+}
+
+
+
+// 2. Usage
+
+<!-- Reactive Forms -->
+<input
+  type="text"
+  formControlName="streetName"
+  noLeadingWhitespace
+/>
+
+<!-- Standalone / Template-driven -->
+<input
+  type="text"
+  [(ngModel)]="address.streetName"
+  noLeadingWhitespace
+/>
+
+
+
 
 
 
