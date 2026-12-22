@@ -185,8 +185,16 @@ syncModalCloseTitle(this.unsavedChangesModal, this.translate);
 
 
 
-// If the CASL modal is driven by caslEmails (no .open() in TS), add a small effect() 
-// in the constructor (or sync inside CaslConsentComponent when its modal opens):
+// Check customer-section.component.html for the second <aba-modal>'s template reference variable 
+// (for example, #caslModal or whatever name it uses—and make sure it also has [ariaLabelClose]="'close' | translate").
+// Add the matching @ViewChild inside CustomerSectionComponent (if it actually has a template ref):
+
+@ViewChild('caslModal') caslModal?: ModalComponent;
+
+
+// If you keep the effect(), guard the call with optional chaining 
+// (this.caslModal) and pass the injector if needed when running outside a 
+// reactive context (inside constructor() it already has one):
 
 
 effect(() => {
@@ -194,6 +202,7 @@ effect(() => {
     syncModalCloseTitle(this.caslModal, this.translate);
   }
 });
+
 
 
 
