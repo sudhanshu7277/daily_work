@@ -205,5 +205,55 @@ effect(() => {
 
 
 
+// Here are the exact TypeScript changes for phone-section.component.ts:
+
+/// 1. Import TranslateService and syncModalCloseTitle
+
+// Add TranslateService to the @ngx-translate/core import (line 92 currently only imports TranslateModule) 
+// and import syncModalCloseTitle:
+
+
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { syncModalCloseTitle } from '../../core/utils/modal-close-title.util';
+
+
+
+// 2. Inject TranslateService inside PhoneSectionComponent
+
+/// Place it alongside addressService (around line 123):
+
+
+private readonly translate = inject(TranslateService);
+
+
+// 3. Sync both modals right after .open()
+// removePhone (lines 416–420 — #deletePhoneModal):
+
+
+removePhone(index: number) {
+  this.deletePhoneIndex = index;
+  this.openMenuIndex = null;
+  this.deletePhoneModal.open();
+  syncModalCloseTitle(this.deletePhoneModal, this.translate);
+}
+
+
+
+// markInvalid (lines 479–485 — #markInvalidModal):
+
+markInvalid(index: number) {
+  const isInvalid = !!this.activePhones.controls[index]?.get('isInvalid')?.value;
+  this.markInvalidMode = isInvalid ? 'markValid' : 'markInvalid';
+  this.markInvalidIndex = index;
+  this.openMenuIndex = null;
+  this.markInvalidModal.open();
+  syncModalCloseTitle(this.markInvalidModal, this.translate);
+}
+
+
+
+
+
+
 
 
