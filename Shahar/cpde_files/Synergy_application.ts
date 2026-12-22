@@ -830,7 +830,49 @@ syncUnsavedModalCloseTitle(): void {
 
 ////
 
-rg -n "modal-close-button|title=[\"']Close|['\"]Close['\"]" node_modules/@abacus/ng
+// modal-close-title.util.ts
 
+import type { ModalComponent } from '@abacus/ng';
+import type { TranslateService } from '@ngx-translate/core';
+
+export function syncModalCloseTitle(
+  modal: ModalComponent | null | undefined,
+  translate: TranslateService,
+  key = 'close',
+): void {
+  if (!modal) return;
+  const translated = translate.instant(key);
+  const label = translated && translated !== key ? translated : 'Fermer';
+
+  if (modal.closeIcon && typeof modal.closeIcon === 'object') {
+    modal.closeIcon = { ...modal.closeIcon, title: label };
+  }
+
+  queueMicrotask(() => {
+    const id = modal.id;
+    const btn =
+      (id ? document.getElementById(`${id}-modal-close-button`) : null) ??
+      document.querySelector<HTMLElement>('button.modal-close');
+    if (!btn) return;
+
+    btn.setAttribute('title', label);
+    btn.querySelectorAll<HTMLElement>('.icon.close, [title]').forEach((el) => {
+      el.setAttribute('title', label);
+    });
+  });
+}
+
+
+
+////
+
+
+<aba-modal
+  #unsavedChangesModal
+  id="unsaved-changes-modal"
+  [ariaLabelClose]="'close' | translate"
+  [closeIcon]="{ name: 'close', title: ('close' | translate), color: 'granite', size: 'medium' }"
+  [modalTitle]="unsavedChangesTitleKey | translate"
+>
 
 
