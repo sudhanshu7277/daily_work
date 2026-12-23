@@ -945,3 +945,82 @@ if (status === 500 || status === 0) {
     ? 'Confirmation cannot be displayed, please try again.'
     : 'A system error occurred. Please try again later.';
 }
+
+
+//Here are the exact lines to modify in api-error-mapper.service.ts:
+
+// 1. Line 1 — Add 'historyAcknowledge' to ApiOperation
+
+// Replace:
+
+type ApiOperation = 'search' | 'applyRelease' | 'history' | 'bulkUpload' | 'bulkUploadPagination';
+
+// With:
+
+type ApiOperation = 'search' | 'applyRelease' | 'historyAcknowledge' | 'history' | 'bulkUpload' | 'bulkUploadPagination';
+
+
+// 2. Line 61 — Include 'historyAcknowledge' in the shared block
+
+//Replace:
+
+if (operation === 'applyRelease') {
+
+
+// With:
+
+if (operation === 'applyRelease' || operation === 'historyAcknowledge') {
+
+
+// 3. Lines 82–90 — Replace the window.location check with operation === 'historyAcknowledge'
+
+// Replace:
+
+
+if (status === 500 || status === 0) {
+  const isHistoryTab =
+    typeof window !== 'undefined' &&
+    window.location.pathname.toLowerCase().includes('/history');
+
+  return isHistoryTab
+    ? 'Confirmation cannot be displayed, please try again.'
+    : 'A system error occurred. Please try again later.';
+}
+
+
+
+// With:
+
+if (status === 500 || status === 0) {
+  return operation === 'historyAcknowledge'
+    ? 'Confirmation cannot be displayed, please try again.'
+    : 'A system error occurred. Please try again later.';
+}
+
+
+// Here are the exact two lines to update in history.component.ts inside acknowledgeRecord:
+
+// Line 461
+
+// Replace:
+
+this.apiErrorMessage.set(ApiErrorMapper.toUserMessage('applyRelease', response));
+
+
+
+// With:
+
+this.apiErrorMessage.set(ApiErrorMapper.toUserMessage('historyAcknowledge', response));
+
+
+// Line 466
+
+// Replace:
+
+
+const historyConfirmationError = ApiErrorMapper.toUserMessage('applyRelease', error);
+
+
+// With:
+
+const historyConfirmationError = ApiErrorMapper.toUserMessage('historyAcknowledge', error);
