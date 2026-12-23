@@ -934,18 +934,6 @@ export function syncModalCloseTitle(
 
 
 
-// 
-
-if (status === 500 || status === 0) {
-  const isHistoryTab =
-    typeof window !== 'undefined' &&
-    window.location.pathname.toLowerCase().includes('/history');
-
-  return isHistoryTab
-    ? 'Confirmation cannot be displayed, please try again.'
-    : 'A system error occurred. Please try again later.';
-}
-
 
 //Here are the exact lines to modify in api-error-mapper.service.ts:
 
