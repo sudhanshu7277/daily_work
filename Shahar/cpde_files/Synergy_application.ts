@@ -934,14 +934,14 @@ export function syncModalCloseTitle(
 
 
 
+// 
 
-intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-  const cloned = req.clone({
-    setHeaders: {
-      Authorization: "Bearer <YOUR_COPIED_TOKEN_HERE>",
-      'X-User-Email': 'dinesh.manivannan@nesbittburns.com',
-      'X-Correlation-Id': crypto.randomUUID(),
-    },
-  });
-  return next.handle(cloned);
+if (status === 500 || status === 0) {
+  const isHistoryTab =
+    typeof window !== 'undefined' &&
+    window.location.pathname.toLowerCase().includes('/history');
+
+  return isHistoryTab
+    ? 'Confirmation cannot be displayed, please try again.'
+    : 'A system error occurred. Please try again later.';
 }
