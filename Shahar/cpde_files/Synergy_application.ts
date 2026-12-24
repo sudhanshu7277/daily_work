@@ -363,3 +363,94 @@ function createComponent(): AddressValidationDialogComponent {
 // Then replace new AddressValidationDialogComponent() on lines 47, 154, 161, and 171 with:
 
 createComponent()
+
+
+
+///  Fix in address-validation-dialog.component.spec.ts
+
+// Replace the partial TranslateService mock in beforeEach (or your test setup) with a
+//  stateful mock that backs setTranslation and exposes all event emitters as RxJS Subjects /
+//  EventEmitters so TranslatePipe can .subscribe(...) and translate.setTranslation('en', ...) 
+// works across lines 106, 236, 281, 318, and 371:
+
+
+import { EventEmitter } from '@angular/core';
+import { BehaviorSubject, of } from 'rxjs';
+
+function createTranslateMock() {
+  const translations: Record<string, Record<string, string>> = {};
+  let currentLang = 'en';
+
+  const onLangChange = new EventEmitter<{ lang: string; translations: Record<string, string> }>();
+  const onTranslationChange = new EventEmitter<{ lang: string; translations: Record<string, string> }>();
+  const onDefaultLangChange = new EventEmitter<{ lang: string; translations: Record<string, string> }>();
+  const onFallbackLangChange = new EventEmitter<{ lang: string; translations: Record<string, string> }>();
+
+  const resolve = (key: string, params?: Record<string, unknown>): string => {
+    const dict = translations[currentLang] ?? {};
+    let value = dict[key] ?? key;
+    if (params) {
+      for (const [k, v] of Object.entries(params)) {
+        value = value.replace(new RegExp(`{{\\s*${k}\\s*}}`, 'g'), String(v));
+      }
+    }
+    return value;
+  };
+
+  return {
+    currentLang,
+    translations,
+    onLangChange,
+    onTranslationChange,
+    onDefaultLangChange,
+    onFallbackLangChange,
+    get currentLang$() {
+      return new BehaviorSubject(currentLang);
+    },
+    setTranslation(lang: string, dict: Record<string, string>, shouldMerge = false): void {
+      translations[lang] = shouldMerge
+        ? { ...(translations[lang] ?? {}), ...dict }
+        : { ...dict };
+      onTranslationChange.emit({ lang, translations: translations[lang] });
+    },
+    use(lang: string) {
+      currentLang = lang;
+      onLangChange.emit({ lang, translations: translations[lang] ?? {} });
+      return of(translations[lang] ?? {});
+    },
+    setDefaultLang(lang: string) {
+      onDefaultLangChange.emit({ lang, translations: translations[lang] ?? {} });
+      return of(translations[lang] ?? {});
+    },
+    get(key: string | string[], interpolateParams?: Record<string, unknown>) {
+      if (Array.isArray(key)) {
+        const res: Record<string, string> = {};
+        key.forEach((k) => (res[k] = resolve(k, interpolateParams)));
+        return of(res);
+      }
+      return of(resolve(key, interpolateParams));
+    },
+    instant(key: string | string[], interpolateParams?: Record<string, unknown>) {
+      if (Array.isArray(key)) {
+        const res: Record<string, string> = {};
+        key.forEach((k) => (res[k] = resolve(k, interpolateParams)));
+        return res;
+      }
+      return resolve(key, interpolateParams);
+    },
+    getParsedResult(_translations: Record<string, string>, key: string, interpolateParams?: Record<string, unknown>) {
+      return resolve(key, interpolateParams);
+    },
+  };
+}
+
+
+
+// Wire it into TestBed.configureTestingModule:
+
+const translateMock = createTranslateMock();
+
+TestBed.configureTestingModule({
+  providers: [{ provide: TranslateService, useValue: translateMock }],
+});
+
