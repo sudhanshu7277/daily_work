@@ -907,3 +907,51 @@ Replace the two textContent body/review checks with:
 expect(text).toContain('Address verification unavailable');
 
 
+
+
+
+
+
+//// Here are the drop-in JSON snippets for both files so you can copy-paste them directly.
+
+// src/asset/i18n/en.json
+
+
+"homeAddressUpdatedSuccess": "Your home address has been successfully updated to {{address}}.",
+"businessAddressUpdatedSuccess": "Your business address has been successfully updated to {{address}}.",
+"physicalAddressUpdatedSuccess": "Your physical address has been successfully updated to {{address}}.",
+"ioNotificationErrorHeading": "We’re unable to update your address",
+"ioNotificationErrorBody": "Your address couldn’t be saved. Please review the address details and try again. Correlation ID: {{correlationId}}",
+"phoneUpdatedSuccess": "Your phone number has been successfully updated to {{phone}}.",
+"phoneDeletedSuccess": "Your phone number has been successfully deleted.",
+"emailUpdatedSuccess": "Your email address has been successfully updated to {{email}}.",
+"contactUpdateFailedHeading": "We’re unable to update your contact information",
+"contactUpdateFailedBody": "Your changes couldn’t be saved. If the issue continues, update the contact information in Needs Navigator. Correlation ID: {{correlationId}}",
+"phoneDuplicateDeviceHeading": "We can’t assign the same phone number to different device types.",
+"phoneDuplicateDeviceBody": "Enter a different phone number or remove the existing one.",
+"physicalAddressDeletedSuccess": "Your physical address has been successfully deleted.",
+"businessAddressDeletedSuccess": "Your business address has been successfully deleted.",
+"emailDeletedSuccess": "Your email address has been successfully deleted."
+
+
+// src/asset/i18n/fr.json
+
+"homeAddressUpdatedSuccess": "L’adresse de votre domicile a bien été mise à jour à {{address}}.",
+"businessAddressUpdatedSuccess": "Votre adresse d’entreprise a bien été mise à jour à {{address}}.",
+"physicalAddressUpdatedSuccess": "Votre adresse physique a bien été mise à jour à {{address}}.",
+"ioNotificationErrorHeading": "Nous ne sommes pas en mesure de mettre à jour votre adresse.",
+"ioNotificationErrorBody": "Nous n’avons pas pu enregistrer votre adresse. Veuillez passer en revue les renseignements sur l’adresse et réessayer. Code de corrélation : {{correlationId}}",
+"phoneUpdatedSuccess": "Votre numéro de téléphone a bien été mis à jour à {{phone}}.",
+"phoneDeletedSuccess": "Votre numéro de téléphone a bien été supprimé.",
+"emailUpdatedSuccess": "Votre adresse courriel a bien été mise à jour à {{email}}.",
+"contactUpdateFailedHeading": "Nous ne sommes pas en mesure de mettre à jour vos coordonnées.",
+"contactUpdateFailedBody": "Nous n’avons pas pu enregistrer les modifications. Si le problème persiste, mettez à jour les coordonnées dans l’Explorateur des besoins. Code de corrélation : {{correlationId}}",
+"phoneDuplicateDeviceHeading": "Nous ne pouvons pas attribuer le même numéro de téléphone à différents types d’appareils.",
+"phoneDuplicateDeviceBody": "Entrez un numéro de téléphone différent ou supprimez le numéro existant.",
+"physicalAddressDeletedSuccess": "Votre adresse physique a bien été supprimée.",
+"businessAddressDeletedSuccess": "Votre adresse d’entreprise a bien été supprimée.",
+"emailDeletedSuccess": "Votre adresse courriel a bien été supprimée."
+
+
+
+
