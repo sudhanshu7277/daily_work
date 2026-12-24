@@ -188,7 +188,6 @@ get modalTitleKey(): string {
 // / CLOSE (UTILISER MON ADRESSE / FERMER), while leaving the existing RETURN / OVERRIDE flow 
 // intact for the other 1004 cases:
 
-
 } @else {
   @if (hardValidationPrompt?.reasonKey === 'addressValidationReasonDefault') {
     <aba-button
