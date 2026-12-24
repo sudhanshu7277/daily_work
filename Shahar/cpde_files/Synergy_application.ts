@@ -955,3 +955,126 @@ expect(text).toContain('Address verification unavailable');
 
 
 
+
+// Complete Line-by-Line Changes for CCAGILE-18645
+// 1. src/app/core/models/address.model.ts
+
+// Add the 6 new keys right after line 234 (PhysicalAddressUpdated = 'physicalAddressUpdatedSuccess',) 
+// inside export enum StatusMessageKey:
+
+
+PhysicalAddressUpdated = 'physicalAddressUpdatedSuccess',
+BusinessAddressUpdated = 'businessAddressUpdatedSuccess',
+PhysicalAddressDeleted = 'physicalAddressDeletedSuccess',
+BusinessAddressDeleted = 'businessAddressDeletedSuccess',
+EmailDeleted = 'emailDeletedSuccess',
+ContactUpdateFailed = 'contactUpdateFailedBody',
+PhoneDuplicateDevice = 'phoneDuplicateDeviceBody',
+
+
+
+// (Notice ContactUpdateFailed and PhoneDuplicateDevice point to the *Body keys because 
+// SharedNotificationsComponent renders error.entry.message inside [body]; the matching *Heading keys are 
+// resolved by the computed helper below.)
+
+
+// 2. src/app/components/shared-notifications/shared-notifications.component.ts
+
+// Right after readonly errorStatus = computed(...) (line 109), add a computed heading key so AC 2, AC 4, 
+// and AC 6 show the right banner heading instead of always showing ioNotificationErrorHeading:
+
+
+readonly errorHeadingKey = computed(() => {
+  const message = this.errorStatus()?.entry.message;
+  if (message === 'contactUpdateFailedBody') {
+    return 'contactUpdateFailedHeading';
+  }
+  if (message === 'phoneDuplicateDeviceBody') {
+    return 'phoneDuplicateDeviceHeading';
+  }
+  return 'ioNotificationErrorHeading';
+});
+
+
+// (Optional cleanup while you're in this file: lines 119–127 contain a leftover console.log('[startup] shared-notifications filter =', ...) debug effect — remove only if you want to clean it up, otherwise leave it alone.)
+
+// 3. src/app/components/shared-notifications/shared-notifications.component.html
+
+// Replace line 4:
+
+[heading]="'ioNotificationErrorHeading' | translate"
+
+// with:
+
+[heading]="errorHeadingKey() | translate"
+```[cite: 104]
+
+---
+
+#### 4. `src/app/core/facades/contact.facade.ts`
+* **Lines 180–186 (`saveContacts()` success `tap`):** Replace with:
+```ts
+      tap(() => {
+        const messageKey = ContactFacade.successMessageKeyFor(entities);
+        const params =
+          messageKey === StatusMessageKey.PhoneUpdated && changes.phones?.length
+            ? { phone: changes.phones[0].phoneNumber }
+            : messageKey === StatusMessageKey.EmailUpdated && changes.emails?.length
+              ? { email: changes.emails[0].emailAddress }
+              : undefined;
+        this.setTerminalStatus(entities, status =>
+          this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey, params),
+        );
+        void this.addressInvalidation.publish();
+      }),
+
+      // Lines 194–197 (saveContacts() catchError): Replace the hardcoded `Unable to save contacts: ${describeApiError(err)}` with:
+
+      const message = StatusMessageKey.ContactUpdateFailed;
+      this.setTerminalStatus(entities, status =>
+        this.statusStore.setStatusError(status, message),
+      );
+
+
+
+// (If your backend returns a specific error code/message for duplicate device conflicts, 
+// swap message to StatusMessageKey.PhoneDuplicateDevice in that branch.)
+
+// Line 334 (setPhoneValidity()): Replace the raw string 'phoneUpdatedSuccess' 
+// with StatusMessageKey.PhoneUpdated (and pass { phone: stored.find(p => p.phoneType === phoneType)?.phoneNumber ?? '' } 
+// as the 5th arg if setStatus accepts params).
+
+
+// 5. src/app/core/facades/address.facade.ts
+// Top imports (lines 36–48): Add ADDRESS_TYPE_BUSINESS and ADDRESS_TYPE_PHYSICAL to the import from '../models/address.model'.
+// Line 702 (setAddressValidity()): Replace 'ioProgressUpdatedSuccess' with StatusMessageKey.AddressUpdated.
+// Lines 760–768 (removeAddress() next): Replace with:
+
+
+next: () => {
+  this.addressStore.removeAddress(addressType);
+  const messageKey =
+    addressType === ADDRESS_TYPE_BUSINESS
+      ? StatusMessageKey.BusinessAddressDeleted
+      : addressType === ADDRESS_TYPE_PHYSICAL
+        ? StatusMessageKey.PhysicalAddressDeleted
+        : StatusMessageKey.AddressDeleted;
+  this.addressStore.setAddressStatus(
+    AddressStatusState.Saved,
+    addressType,
+    messageKey,
+  );
+  void this.addressInvalidation.publish();
+},
+
+
+// Lines 492–496 & 617–621 (createAddressAfterValidation / updateAddressAfterValidation): 
+// If your page components don't overwrite the banner with a formatted address, pass { address } 
+// as the 4th argument and use StatusMessageKey.BusinessAddressUpdated when addressType === ADDRESS_TYPE_BUSINESS on update.
+
+
+// 6. src/app/pages/business-address/business-address.component.ts
+// In afterSaveSuccess(), switch the edit branch from StatusMessageKey.AddressUpdated to 
+// StatusMessageKey.BusinessAddressUpdated and pass { address } so {{address}} interpolates for AC 1.
+
+
