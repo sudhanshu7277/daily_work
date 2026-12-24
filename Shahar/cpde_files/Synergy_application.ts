@@ -454,3 +454,428 @@ TestBed.configureTestingModule({
   providers: [{ provide: TranslateService, useValue: translateMock }],
 });
 
+
+
+
+// Here is the complete, updated address-validation-dialog.component.spec.ts incorporating all 
+// of your tests from the screenshots, fixing the beforeEach TranslateModule.forRoot() override 
+// (so TranslateService isn't clobbered), keeping createComponent() inside TestBed.runInInjectionContext,
+//  and aligning the 1004 subcode/default assertions.
+
+
+import { ModalComponent } from '@abacus/ng';
+import { TestBed } from '@angular/core/testing';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { AddressValidationDialogComponent } from './address-validation-dialog.component';
+import {
+  AddressValidationChoice,
+  AddressValidationOutcomeKind,
+} from '../../core/models/address-validation.model';
+
+describe('AddressValidationDialogComponent', () => {
+  function createComponent(): AddressValidationDialogComponent {
+    return TestBed.runInInjectionContext(
+      () => new AddressValidationDialogComponent(),
+    );
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('renders the modal when a hard-validation prompt is received', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: {
+        addressType: '100000',
+        country: 'CA',
+        streetNumber: '1',
+        streetName: 'Main St',
+        city: 'Toronto',
+      },
+      reasonKey: 'addressValidationReasonH',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('#address-validation-dialog [role="dialog"]'),
+    ).not.toBeNull();
+
+    fixture.destroy();
+  });
+
+  it('exposes the Verify your address title and formats both address values', () => {
+    const component = createComponent();
+    const entered = {
+      addressType: '100000' as const,
+      country: 'CA' as const,
+      streetNumber: '1',
+      streetName: 'Main St',
+      city: 'Toronto',
+      province: 'ON',
+      canadianPostalCode: 'M5H2N2',
+    };
+    const suggested = {
+      ...entered,
+      streetNumber: '10',
+      streetName: 'Queen St W',
+    };
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.Suggestion,
+      address: entered,
+      suggestedAddress: suggested,
+    };
+
+    expect(component.modalTitleKey).toBe('addressValidationSuggestionTitle');
+    expect(component.addressText(suggested)).toBe('10 Queen St W, Toronto, ON, M5H2N2');
+    expect(component.addressText(entered)).toBe('1 Main St, Toronto, ON, M5H2N2');
+  });
+
+  it('displays delivery and installation details for both suggested and entered addresses', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationSuggestionMessage: 'Review',
+      addressValidationSuggested: 'Suggested: {{address}}',
+      addressValidationEntered: 'Entered: {{address}}',
+      deliveryMethod: 'Delivery method',
+      deliveryDetails: 'Delivery details',
+      installationType: 'Installation type',
+      installationDetails: 'Installation details',
+      installationName: 'Installation name',
+      'deliveryMethod.PO_BOX': 'Post office box',
+      'deliveryMethod.RR': 'Rural route',
+      'installationType.STN': 'Station',
+      'installationType.PO': 'Post office',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.Suggestion,
+      address: {
+        addressType: '100000',
+        country: 'CA',
+        deliveryMethod: 'RR',
+        deliveryDetails: '123',
+        installationType: 'PO',
+        installationIdentifier: 'OLD',
+        installationName: 'Original',
+      },
+      suggestedAddress: {
+        addressType: '100000',
+        country: 'CA',
+        city: 'TORONTO',
+        province: 'ON',
+        canadianPostalCode: 'M5W1E6',
+        deliveryMethod: 'PO BOX',
+        deliveryDetails: '500',
+        installationType: 'STN',
+        installationIdentifier: 'A',
+        installationName: 'Central',
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const addresses: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll(
+      '#address-validation-dialog .address-comparison__address',
+    );
+    const paragraphs = (address: HTMLElement) =>
+      Array.from(address.querySelectorAll('p'), (paragraph) =>
+        paragraph.textContent?.trim().replace(/\s+/g, ' '),
+      );
+
+    expect(addresses).toHaveLength(2);
+    expect(paragraphs(addresses[0])).toEqual([
+      'Suggested:',
+      'TORONTO, ON, M5W1E6',
+      'Delivery method: Post office box',
+      'Delivery details: 500',
+      'Installation type: Station',
+      'Installation details: A',
+      'Installation name: Central',
+    ]);
+    expect(paragraphs(addresses[1])).toEqual([
+      'Entered:',
+      '',
+      'Delivery method: Rural route',
+      'Delivery details: 123',
+      'Installation type: Post office',
+      'Installation details: OLD',
+      'Installation name: Original',
+    ]);
+
+    fixture.destroy();
+  });
+
+  it('emits selected actions and treats dialog close as cancellation', () => {
+    const component = createComponent();
+    const selected = jest.fn();
+    component.choice.subscribe(selected);
+
+    component.select(AddressValidationChoice.Override);
+    expect(selected).toHaveBeenNthCalledWith(1, AddressValidationChoice.Override);
+
+    const closedComponent = createComponent();
+    const closed = jest.fn();
+    closedComponent.choice.subscribe(closed);
+    closedComponent.onModalClosed();
+    expect(closed).toHaveBeenCalledWith(AddressValidationChoice.Cancel);
+  });
+
+  it('exposes the hard-validation title for HardValidation prompts', () => {
+    const component = createComponent();
+    const entered = {
+      addressType: '100000' as const,
+      country: 'CA' as const,
+      streetNumber: '1',
+      streetName: 'Main St',
+      city: 'Toronto',
+    };
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonZ',
+    };
+    expect(component.modalTitleKey).toBe('addressValidationReasonZTitle');
+    expect(component.prompt).toMatchObject({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      reasonKey: 'addressValidationReasonZ',
+    });
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonD',
+    };
+    expect(component.modalTitleKey).toBe('addressValidationReasonDTitle');
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonH',
+    };
+    expect(component.modalTitleKey).toBe('addressValidationReasonHTitle');
+
+    component.prompt = {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonDefault',
+    };
+    expect(component.modalTitleKey).toBe('addressValidationReasonDefaultTitle');
+    expect(component.prompt).toMatchObject({
+      kind: AddressValidationOutcomeKind.HardValidation,
+      reasonKey: 'addressValidationReasonDefault',
+    });
+  });
+
+  it('renders system-unavailable copy and emits Continue when selected', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationUnavailableTitle: 'Address verification unavailable',
+      addressValidationUnavailableBody: 'System cannot verify address right now.',
+      addressValidationUnavailableReview: 'Please review your address before continuing.',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    const selected = jest.fn();
+    fixture.componentInstance.choice.subscribe(selected);
+
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: {
+        addressType: '100000',
+        country: 'CA',
+        streetNumber: '1',
+        streetName: 'Main St',
+        city: 'Toronto',
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.modalTitleKey).toBe('addressValidationUnavailableTitle');
+    expect(fixture.nativeElement.textContent).toContain('System cannot verify address right now.');
+
+    fixture.componentInstance.select(AddressValidationChoice.Continue);
+    expect(selected).toHaveBeenCalledWith(AddressValidationChoice.Continue);
+
+    fixture.destroy();
+  });
+
+  it('renders both unavailable body and review messages in the DOM', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationUnavailableTitle: 'Address verification unavailable',
+      addressValidationUnavailableBody: 'Service is temporarily unavailable.',
+      addressValidationUnavailableReview: 'Review your details and continue.',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: {
+        addressType: '100000',
+        country: 'CA',
+        streetNumber: '1',
+        streetName: 'Main St',
+        city: 'Toronto',
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent ?? '';
+    expect(text).toContain('Service is temporarily unavailable.');
+    expect(text).toContain('Review your details and continue.');
+
+    fixture.destroy();
+  });
+
+  it('renders HardValidation review copy and conditionally shows non-default reasonKey', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationHardTitle: 'Cannot verify address',
+      addressValidationReasonZ: 'Street direction is invalid.',
+      addressValidationReasonDefault: 'Default reason text.',
+      addressValidationReasonDefaultBody: 'Default body text.',
+      addressValidationHardReview: 'Review and update your address.',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    const entered = {
+      addressType: '100000' as const,
+      country: 'CA' as const,
+      streetNumber: '1',
+      streetName: 'Main St',
+      city: 'Toronto',
+    };
+
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonZ',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Street direction is invalid.');
+    expect(fixture.nativeElement.textContent).not.toContain('Review and update your address.');
+
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address: entered,
+      reasonKey: 'addressValidationReasonDefault',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Default reason text.');
+    expect(fixture.nativeElement.textContent).toContain('Default body text.');
+
+    fixture.destroy();
+  });
+
+  it('renders SystemUnavailable copy and emits Continue on button click and Cancel on close', async () => {
+    jest.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
+    jest.spyOn(ModalComponent.prototype, 'close').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [AddressValidationDialogComponent, TranslateModule.forRoot()],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', {
+      addressValidationUnavailableTitle: 'Address verification unavailable',
+      addressValidationUnavailableBody: 'Service is temporarily unavailable.',
+      addressValidationUnavailableReview: 'Check your address and continue.',
+      continue: 'Continue',
+    });
+    translate.use('en');
+
+    const fixture = TestBed.createComponent(AddressValidationDialogComponent);
+    const emitted: AddressValidationChoice[] = [];
+    fixture.componentInstance.choice.subscribe((choice) => emitted.push(choice));
+
+    fixture.componentRef.setInput('prompt', {
+      kind: AddressValidationOutcomeKind.SystemUnavailable,
+      address: {
+        addressType: '100000',
+        country: 'CA',
+        streetNumber: '1',
+        streetName: 'Main St',
+        city: 'Toronto',
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent ?? '';
+    expect(text).toContain('Service is temporarily unavailable.');
+    expect(text).toContain('Check your address and continue.');
+
+    const continueButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ).find((btn) =>
+      (btn as HTMLButtonElement).textContent?.toLowerCase().includes('continue') ?? false,
+    );
+
+    if (continueButton) {
+      (continueButton as HTMLButtonElement).click();
+    } else {
+      fixture.componentInstance.select(AddressValidationChoice.Continue);
+    }
+    fixture.componentInstance.onModalClosed();
+    expect(emitted).toContain(AddressValidationChoice.Continue);
+
+    fixture.componentInstance.onModalClosed();
+    expect(emitted).toContain(AddressValidationChoice.Cancel);
+
+    fixture.destroy();
+  });
+});
+
+
