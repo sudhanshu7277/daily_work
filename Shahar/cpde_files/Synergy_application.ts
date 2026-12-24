@@ -228,3 +228,138 @@ get modalTitleKey(): string {
     <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
   }
 }
+
+
+
+// Yes—all 4 Copilot findings on PR #215 (CCAGILE-20973, 20971 Fixes) are clear, specific, and have minimal fixes. Here are the exact changes for each file:
+
+//1. src/app/core/utils/modal-close-title.util.ts (Lines 32–35)
+
+//Issue: Document-wide lookup (document.getElementById / document.querySelector) can update another modal's close button when multiple AddressCardsComponent instances render with the same IDs.
+
+// Replace:
+
+
+const id = modalWithIcon.id;
+const btn =
+  (id ? document.getElementById(`${id}-modal-close-button`) : null) ??
+  document.querySelector<HTMLElement>('button.modal-close');
+
+
+// With:
+
+const btn = modal.modalContainerEl?.nativeElement.querySelector<HTMLElement>(
+  '[id$="-modal-close-button"], button.modal-close',
+);
+
+
+// (You can also apply this directly via the Commit suggestions button on the PR.)
+
+// 2. src/app/core/utils/whitespace.util.ts (Line 25)
+
+// Issue: { emitEvent: false } prevents AddressPageBase's form.valueChanges subscriber from seeing the trimmed value, leaving false unsaved-changes state.
+
+// Replace:
+
+
+control?.setValue(trimmed, { emitEvent: false });
+
+
+// With:
+
+control?.setValue(trimmed);
+
+
+
+// (Also available via Commit suggestions on the PR.)
+
+// 3. src/app/components/address-page-base/address-page-base.component.ts
+
+// Issue: syncModalCloseTitle(modal, this.translate) only runs once when @ViewChild('unsavedChangesModal') is assigned. Switching EN ↔ FR while the page stays mounted leaves the close button tooltip in the old language.
+
+// Update imports (top of file):
+
+
+import {
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+
+// Update inside AddressPageBaseComponent (around lines 50–58):
+
+private readonly translate = inject(TranslateService);
+private readonly destroyRef = inject(DestroyRef);
+private unsavedChangesModal?: ModalComponent;
+
+constructor() {
+  this.translate.onLangChange
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe(() => {
+      if (this.unsavedChangesModal) {
+        syncModalCloseTitle(this.unsavedChangesModal, this.translate);
+      }
+    });
+}
+
+@ViewChild('unsavedChangesModal')
+set unsavedChangesModalRef(modal: ModalComponent | undefined) {
+  this.unsavedChangesModal = modal;
+  if (modal) {
+    syncModalCloseTitle(modal, this.translate);
+    this.unsavedModalReady.emit(modal);
+  }
+}
+
+
+//(Keep the rest of the class untouched.)
+
+// 4. src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts (Lines 47, 154, 161, 171)
+
+// Issue: AddressValidationDialogComponent now uses inject(TranslateService) on line 38, so direct new AddressValidationDialogComponent() calls throw NG0203 outside an Angular injection context.
+
+// Add this import and helper in address-validation-dialog.component.spec.ts:
+
+
+
+import { EventEmitter } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { TranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+
+
+// Configure TestBed in beforeEach:
+
+beforeEach(() => {
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: TranslateService,
+        useValue: {
+          instant: (key: string) => key,
+          get: (key: string) => of(key),
+          onLangChange: new EventEmitter(),
+          onTranslationChange: new EventEmitter(),
+          onDefaultLangChange: new EventEmitter(),
+        },
+      },
+    ],
+  });
+});
+
+function createComponent(): AddressValidationDialogComponent {
+  return TestBed.runInInjectionContext(
+    () => new AddressValidationDialogComponent(),
+  );
+}
+
+
+// Then replace new AddressValidationDialogComponent() on lines 47, 154, 161, and 171 with:
+
+createComponent()
