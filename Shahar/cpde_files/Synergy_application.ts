@@ -879,3 +879,31 @@ describe('AddressValidationDialogComponent', () => {
 });
 
 
+// renders system-unavailable copy and emits Continue when selected (~line 262):
+Replace:
+
+
+expect(fixture.nativeElement.textContent).toContain('System cannot verify address right now.');
+
+
+
+With:
+
+
+expect(fixture.nativeElement.textContent).toContain('Address verification unavailable');
+
+
+
+// renders both unavailable body and review messages in the DOM (~line 300):
+Replace the two textContent body/review checks with:
+
+expect(text).toContain('Address verification unavailable');
+
+
+// renders SystemUnavailable copy and emits Continue on button click and Cancel on close (~line 393):
+Replace the two textContent body/review checks with:
+
+
+expect(text).toContain('Address verification unavailable');
+
+
