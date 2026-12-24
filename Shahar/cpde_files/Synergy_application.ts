@@ -134,3 +134,87 @@
 "addressValidationReasonHTitle": "Vérifiez votre numéro municipal",
 "addressValidationReasonDefaultTitle": "Vérifiez votre adresse",
 "addressValidationReasonDefaultBody": "Nous n'avons pas pu vérifier l'adresse que vous avez saisie. Veuillez passer en revue l'adresse avant de poursuivre.",
+
+
+// Here are the exact, minimal final changes for CCAGILE-21106 across address-validation-dialog.component.ts and address-validation-dialog.component.html (plus your already-updated en.json and fr.json).
+
+// 1. address-validation-dialog.component.ts
+
+// Replace modalTitleKey (lines 65–72) so 1004 subcodes Z, D, H, and default/unknown show their updated Jira titles:
+
+
+get modalTitleKey(): string {
+  if (this.suggestionPrompt) {
+    return 'addressValidationSuggestionTitle';
+  }
+  if (this.systemUnavailablePrompt) {
+    return 'addressValidationUnavailableTitle';
+  }
+  switch (this.hardValidationPrompt?.reasonKey) {
+    case 'addressValidationReasonZ':
+      return 'addressValidationReasonZTitle';
+    case 'addressValidationReasonD':
+      return 'addressValidationReasonDTitle';
+    case 'addressValidationReasonH':
+      return 'addressValidationReasonHTitle';
+    case 'addressValidationReasonDefault':
+      return 'addressValidationReasonDefaultTitle';
+    default:
+      return 'addressValidationHardTitle';
+  }
+}
+
+
+
+// 2. address-validation-dialog.component.html
+
+// Update the @else if (hardValidationPrompt) body (lines 34–43) to render 
+// addressValidationReasonDefaultBody for default/unknown and avoid duplicating 
+// "Please review the suggested address before continuing." on the other 1004 subcodes 
+// (since your updated addressValidationReason* strings already include that sentence):
+
+
+@else if (hardValidationPrompt) {
+  @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
+    <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
+  } @else {
+    <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
+  }
+}
+
+
+
+// Update the @else branch in modalFooter (lines 71–83) so default/unknown shows USE MY ADDRESS 
+// / CLOSE (UTILISER MON ADRESSE / FERMER), while leaving the existing RETURN / OVERRIDE flow 
+// intact for the other 1004 cases:
+
+
+} @else {
+  @if (hardValidationPrompt?.reasonKey === 'addressValidationReasonDefault') {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationUseMyAddress' | translate"
+      (btnClick)="select(choices.UseMyAddress)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      buttonSize="small"
+      [label]="'close' | translate"
+      (btnClick)="select(choices.Cancel)"
+    ></aba-button>
+  } @else {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationReturn' | translate"
+      (btnClick)="select(choices.Return)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      buttonSize="small"
+      [label]="'addressValidationOverride' | translate"
+      (btnClick)="select(choices.Override)"
+    ></aba-button>
+  }
+}
