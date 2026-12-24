@@ -218,3 +218,14 @@ get modalTitleKey(): string {
     ></aba-button>
   }
 }
+
+
+// Here is the exact replacement for lines 34–43 in address-validation-dialog.component.html:
+
+@else if (hardValidationPrompt) {
+  @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
+    <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
+  } @else {
+    <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
+  }
+}
