@@ -1091,7 +1091,32 @@ tap(() => {
   );
   void this.addressInvalidation.publish();
 }),
-```[cite: 94]
 
-### Also check `catchError` right below it (lines 200–203)
-It still has the old hardcoded error string (`` `Unable to save contacts: ${describeApiError(err)}` ``) instead of `StatusMessageKey.ContactUpdateFailed` — swap that when you're ready for AC 4 / AC 6[cite: 94].
+
+
+// 1. src/app/core/facades/address.facade.ts (create/update success keys)
+// createAddressAfterValidation() (around lines 492–496): Keep the 3-argument 
+// setAddressStatus(AddressStatusState.Saved, domainAddress.addressType, StatusMessageKey.AddressSaved) 
+// call (do not add a 4th params argument).
+//updateAddressAfterValidation() (around lines 617–621): Map ADDRESS_TYPE_BUSINESS to 
+// StatusMessageKey.BusinessAddressUpdated (keeping StatusMessageKey.AddressUpdated for other types) 
+// with the existing 3-argument call:
+
+
+const messageKey =
+  addressType === ADDRESS_TYPE_BUSINESS
+    ? StatusMessageKey.BusinessAddressUpdated
+    : StatusMessageKey.AddressUpdated;
+this.addressStore.setAddressStatus(
+  AddressStatusState.Saved,
+  addressType,
+  messageKey,
+);
+
+
+
+// 2. src/app/pages/business-address/business-address.component.ts (afterSaveSuccess())
+//In the edit branch of afterSaveSuccess(), switch StatusMessageKey.AddressUpdated to StatusMessageKey.BusinessAddressUpdated.
+// Keep the call within setStatus's actual signature—if business-address.component.ts calls statusStore.setStatus(...) directly, do not pass { address } unless that method accepts a params argument; if it writes a banner/status entry via a helper that accepts params, pass { address } there.
+
+/// If you want to double-check afterSaveSuccess() before editing, share a screenshot of that method (and setAddressStatus in address.store.ts if you want {{address}} interpolation wired).
