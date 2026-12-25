@@ -1224,3 +1224,18 @@ pnpm exec jest --watchAll=false "contact\.facade|address\.facade|shared-notifica
 
 pnpm exec jest --watchAll=false src/app/core/facades/contact.facade.spec.ts -t "records the failure under the phone status"
 
+
+
+
+//////////
+
+
+git add src/app/components/shared-notifications/shared-notifications.component.html \
+  src/app/components/shared-notifications/shared-notifications.component.ts \
+  src/app/core/facades/address.facade.ts \
+  src/app/core/facades/contact.facade.ts \
+  src/app/core/facades/contact.facade.spec.ts \
+  src/app/core/models/address.model.ts \
+  src/asset/i18n/en.json \
+  src/asset/i18n/fr.json
+git commit -m "feat(CCAGILE-18645): update notification banners and status keys"
