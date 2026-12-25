@@ -1209,3 +1209,18 @@ git commit -m "feat(CCAGILE-18645): update notification banners and status keys"
 
 pnpm test -- --watchAll=false "contact\.facade\.spec\.ts|address\.facade\.spec\.ts|shared-notifications\.component\.spec\.ts"
 
+
+
+/// 
+
+
+expect(statusStore.getStatus(StatusEntity.Phone, '*')?.message).toBe(
+  StatusMessageKey.ContactUpdateFailed,
+);
+```[cite: 40]
+
+Quick checks:
+* Import `StatusMessageKey` from `'../models/address.model'` in `contact.facade.spec.ts` if it isn't already imported there[cite: 40].
+* Re-run the targeted suites:
+  ```bash
+  pnpm test -- --watchAll=false "contact\.facade\.spec\.ts|address\.facade\.spec\.ts|shared-notifications\.component\.spec\.ts"
