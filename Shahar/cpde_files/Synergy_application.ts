@@ -1078,3 +1078,20 @@ next: () => {
 // StatusMessageKey.BusinessAddressUpdated and pass { address } so {{address}} interpolates for AC 1.
 
 
+
+
+
+////
+
+
+tap(() => {
+  const messageKey = ContactFacade.successMessageKeyFor(entities);
+  this.setTerminalStatus(entities, status =>
+    this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey),
+  );
+  void this.addressInvalidation.publish();
+}),
+```[cite: 94]
+
+### Also check `catchError` right below it (lines 200–203)
+It still has the old hardcoded error string (`` `Unable to save contacts: ${describeApiError(err)}` ``) instead of `StatusMessageKey.ContactUpdateFailed` — swap that when you're ready for AC 4 / AC 6[cite: 94].
