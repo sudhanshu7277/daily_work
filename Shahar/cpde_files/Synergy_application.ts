@@ -1160,8 +1160,31 @@ tap(() => {
   );
   void this.addressInvalidation.publish();
 }),
-```[cite: 53, 81]
 
-Double-check line 490 in `createAddressAfterValidation()` too in case it was pasted with `this.addressStore.dropEndDatedAddresses(...)`[cite: 42, 53].
+
+
+
+// Here are the commands to run from Git Bash in /c/Synergy_Dev/ccw_address-change_53024 (matching your pnpm setup and the Jest pattern you just used for /notifications/i):
+//1. Run Facade & Notification/Address Spec Suites
+
+
+pnpm test -- --watchAll=false "facade|notifications|address"
+
+
+//2. Search for Stale Error/Status Strings Across Specs & Source
+
+git grep -nE "Unable to save contacts|Unable to update phone validity|Unable to delete address|phoneUpdatedSuccess|ioProgressUpdatedSuccess|AddressDeleted" -- src/
+
+
+// 3. Type-Check & Review Modified Diff
+
+pnpm exec tsc --noEmit
+git diff --stat
+
+
+// 4. Stage & Commit (After Verifying No Unwanted Debug Logs)
+
+git add -p
+git commit -m "feat(CCAGILE-18645): update notification banners and status keys"
 
 
