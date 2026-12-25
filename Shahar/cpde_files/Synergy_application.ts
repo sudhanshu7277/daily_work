@@ -1188,3 +1188,24 @@ git add -p
 git commit -m "feat(CCAGILE-18645): update notification banners and status keys"
 
 
+
+/// 1. Direct Regression to Fix
+// src/app/core/facades/contact.facade.spec.ts (line 944) — saveContacts with phones > records the failure under the phone status when a phone save fails: expected 'boom', received 'contactUpdateFailedBody' because contact.facade.ts now writes StatusMessageKey.ContactUpdateFailed instead of the raw API error string.
+// Fix: Update that assertion to expect StatusMessageKey.ContactUpdateFailed (i.e. 'contactUpdateFailedBody').
+
+
+// 2. Unrelated / Pre-Existing Failures Shown in Output
+// Missing @ngneat/spectator/jest: home-address.component.spec.ts, account-phone-number.component.spec.ts, additional-details-section.component.spec.ts, address-history.component.spec.ts, contact-info.component.spec.ts, and physical-address.component.spec.ts all fail to resolve @ngneat/spectator/jest (dependency/workspace mismatch, not your facade edits).
+// address.facade.spec.ts (lines 601, 627): validatePostalAddressCc outcome assertions are receiving SYSTEM_UNAVAILABLE with postalManagementVerificationDate: "2026-12-24" instead of CONTINUE.
+// customer-section.component.spec.ts: Phone tab switching and triggerEventHandler failures (lines ~1382–1437).
+// address-fields-section.unit-number-errors.spec.ts (lines 49, 56): Unit number error text assertions mismatching rendered form text.
+
+
+
+// Next Step
+
+// Update the contact.facade.spec.ts assertion around line 944, then run a targeted pass on just the files you touched so you don't get drowned in unrelated suites:
+
+
+pnpm test -- --watchAll=false "contact\.facade\.spec\.ts|address\.facade\.spec\.ts|shared-notifications\.component\.spec\.ts"
+
