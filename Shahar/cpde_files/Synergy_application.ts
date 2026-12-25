@@ -1214,19 +1214,13 @@ pnpm test -- --watchAll=false "contact\.facade\.spec\.ts|address\.facade\.spec\.
 /// 
 
 
-expect(statusStore.getStatus(StatusEntity.Phone, '*')?.message).toBe(
-  StatusMessageKey.ContactUpdateFailed,
-);
-```[cite: 40]
+Bypass the test script wrapper and run jest directly with forward slashes or file paths:
 
-Quick checks:
-* Import `StatusMessageKey` from `'../models/address.model'` in `contact.facade.spec.ts` if it isn't already imported there[cite: 40].
-* Re-run the targeted suites:
-  ```bash
-  pnpm test -- --watchAll=false "contact\.facade\.spec\.ts|address\.facade\.spec\.ts|shared-notifications\.component\.spec\.ts"
+pnpm exec jest --watchAll=false src/app/core/facades/contact.facade.spec.ts src/app/core/facades/address.facade.spec.ts src/app/components/shared-notifications/shared-notifications.component.spec.ts
 
 
+pnpm exec jest --watchAll=false "contact\.facade|address\.facade|shared-notifications\.component"
 
-  ////////////////
 
-  pnpm test "contact\.facade\.spec\.ts|address\.facade\.spec\.ts|shared-notifications\.component\.spec\.ts"
+pnpm exec jest --watchAll=false src/app/core/facades/contact.facade.spec.ts -t "records the failure under the phone status"
+
