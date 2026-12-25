@@ -1141,3 +1141,27 @@ tap(() => {
   void this.addressInvalidation.publish();
 }),
 
+
+
+
+////
+
+tap(() => {
+  this.dropEndDatedAddresses(endDateAddressTypes);
+  this.addressStore.clearStagedAddress();
+  const messageKey =
+    addressType === ADDRESS_TYPE_BUSINESS
+      ? StatusMessageKey.BusinessAddressUpdated
+      : StatusMessageKey.AddressUpdated;
+  this.addressStore.setAddressStatus(
+    AddressStatusState.Saved,
+    addressType,
+    messageKey,
+  );
+  void this.addressInvalidation.publish();
+}),
+```[cite: 53, 81]
+
+Double-check line 490 in `createAddressAfterValidation()` too in case it was pasted with `this.addressStore.dropEndDatedAddresses(...)`[cite: 42, 53].
+
+
