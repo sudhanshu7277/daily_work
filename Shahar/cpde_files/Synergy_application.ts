@@ -1120,3 +1120,24 @@ this.addressStore.setAddressStatus(
 // Keep the call within setStatus's actual signature—if business-address.component.ts calls statusStore.setStatus(...) directly, do not pass { address } unless that method accepts a params argument; if it writes a banner/status entry via a helper that accepts params, pass { address } there.
 
 /// If you want to double-check afterSaveSuccess() before editing, share a screenshot of that method (and setAddressStatus in address.store.ts if you want {{address}} interpolation wired).
+
+
+
+// In updateAddressAfterValidation() (lines 616–625), replace the tap(...) block with the ADDRESS_TYPE_BUSINESS check so business address edits use StatusMessageKey.BusinessAddressUpdated while keeping the 3-argument setAddressStatus signature:
+
+
+tap(() => {
+  this.addressStore.dropEndDatedAddresses(endDateAddressTypes);
+  this.addressStore.clearStagedAddress();
+  const messageKey =
+    addressType === ADDRESS_TYPE_BUSINESS
+      ? StatusMessageKey.BusinessAddressUpdated
+      : StatusMessageKey.AddressUpdated;
+  this.addressStore.setAddressStatus(
+    AddressStatusState.Saved,
+    addressType,
+    messageKey,
+  );
+  void this.addressInvalidation.publish();
+}),
+
