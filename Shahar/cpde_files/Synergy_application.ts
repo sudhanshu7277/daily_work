@@ -1224,3 +1224,9 @@ Quick checks:
 * Re-run the targeted suites:
   ```bash
   pnpm test -- --watchAll=false "contact\.facade\.spec\.ts|address\.facade\.spec\.ts|shared-notifications\.component\.spec\.ts"
+
+
+
+  ////////////////
+
+  pnpm test "contact\.facade\.spec\.ts|address\.facade\.spec\.ts|shared-notifications\.component\.spec\.ts"
