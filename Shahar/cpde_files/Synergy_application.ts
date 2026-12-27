@@ -1239,3 +1239,34 @@ git add src/app/components/shared-notifications/shared-notifications.component.h
   src/asset/i18n/en.json \
   src/asset/i18n/fr.json
 git commit -m "feat(CCAGILE-18645): update notification banners and status keys"
+
+
+
+// 1. Update proxy.sit4.conf.js (and proxy.sit2.conf.js)
+//Add this block inside module.exports = { ... } in proxy.sit4.conf.js:
+
+
+'/AddressComplete': {
+  target: 'https://ws1.postescanada-canadapost.ca',
+  changeOrigin: true,
+  secure: false,
+  headers: {
+    origin: 'https://www.qa4.bmogc.net',
+    referer: 'https://www.qa4.bmogc.net/',
+  },
+},
+
+
+
+// 2. Point Your Local Dev Environment to the Proxy Path
+// In src/environments/environment.dev.ts (and environment.sit4.ts if you serve with sit4, 
+// per angular.json lines 113–119 and 133–139), update the Canada Post base URL so it hits 
+// the relative path instead of the full domain:
+
+
+// Before:
+// 'https://ws1.postescanada-canadapost.ca/AddressComplete/Interactive/Find/v2.10/json3.ws'
+
+// After (relative path so Angular dev server proxies it):
+'/AddressComplete/Interactive/Find/v2.10/json3.ws'
+
