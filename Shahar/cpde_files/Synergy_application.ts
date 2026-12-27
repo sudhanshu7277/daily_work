@@ -1270,3 +1270,28 @@ git commit -m "feat(CCAGILE-18645): update notification banners and status keys"
 // After (relative path so Angular dev server proxies it):
 '/AddressComplete/Interactive/Find/v2.10/json3.ws'
 
+
+
+//1. Update baseUrl and detection in environment.sit4.ts and environment.sit2.ts
+//In both src/environments/environment.sit4.ts and src/environments/environment.sit2.ts, lines 15–20 currently have:
+
+
+'canada-post': {
+  detection: 'postescanada-canadapost.ca',
+  withCredentials: false,
+  baseUrl: 'https://ws1.postescanada-canadapost.ca',
+  queryParams: { Key: 'KJ48-XC72-TC92-UY72' },
+},
+
+
+
+// Change baseUrl to '' and detection to '/AddressComplete' so the dev server proxy catches the call and the interceptor still attaches Key:
+
+'canada-post': {
+  detection: '/AddressComplete',
+  withCredentials: false,
+  baseUrl: '',
+  queryParams: { Key: 'KJ48-XC72-TC92-UY72' },
+},
+
+
