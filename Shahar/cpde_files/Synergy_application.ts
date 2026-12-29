@@ -1295,3 +1295,28 @@ git commit -m "feat(CCAGILE-18645): update notification banners and status keys"
 },
 
 
+
+
+
+/// verbiage changes for story:  21125
+
+// Final src/asset/i18n/en.json Changes
+//English (src/asset/i18n/en.json — 5 changes)
+
+phoneNumberRequired: "Enter a phone number"
+countryCodeRequired: "Enter a country code"
+accountPhoneCountryCodeInvalid: "Enter a valid country code"
+accountPhoneDomesticInvalid: "Enter a valid phone number"
+accountPhoneInternationalInvalid: "Enter a valid phone number"
+
+
+// Final src/asset/i18n/fr.json Changes
+internationalPhoneCountryTooltip: "Un numéro de téléphone international peut contenir un maximum de 15 chiffres, y compris le code de pays, l'indicatif régional et le numéro de téléphone"
+phoneNumberRequired: "Entrez un numéro de téléphone"
+phoneNumberInvalid: "Entrez un numéro de téléphone valide"
+countryCodeRequired: "Entrez un code de pays"
+accountPhoneCountryCodeInvalid: "Entrez un code de pays valide"
+accountPhoneDomesticInvalid: "Entrez un numéro de téléphone valide"
+accountPhoneInternationalInvalid: "Entrez un numéro de téléphone valide"
+
+
