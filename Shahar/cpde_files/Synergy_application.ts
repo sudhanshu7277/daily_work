@@ -1569,3 +1569,30 @@ await settle();
 +  expect(phoneErrorMessages(0)).toContain('phoneNumberRequired');
 
 
+
+/// rechecking 18645
+
+//
+
+git grep -n "phoneDuplicateDevice\|PhysicalAddressUpdated\|correlationId\|setStatusError" src/app/
+
+
+// Final Changes (Follow-Up Only — Do Not Reopen PR #217 Unless QA Flags It)
+// Because PR #217 is already merged, the only code/i18n change worth considering is if 
+// QA/PO still expects the un-struck emailUpdateFailed key to match the old strike-through wording:
+
+
+// src/asset/i18n/en.json (optional follow-up only)
+-  "emailUpdateFailed": "Update not completed",
++  "emailUpdateFailed": "Unable to save changes",
+
+
+
+// src/asset/i18n/fr.json (optional follow-up only)
+-  "emailUpdateFailed": "Mise à jour non effectuée",
++  "emailUpdateFailed": "Impossible d'enregistrer les modifications",
+
+
+
+
+
