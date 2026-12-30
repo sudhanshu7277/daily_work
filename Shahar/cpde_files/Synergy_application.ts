@@ -1415,11 +1415,12 @@ rg -n "addressValidationReason|1004|reasonCode|replyCode" src/app
 
 
 
-// # 1. Template translate-pipe usages & reply/reason code handling
-rg -n "addressValidationReason|1004|reasonCode|replyCode" src/app
+//# 1. Template translate-pipe usages & reply/reason code handling
+grep -rnE "addressValidationReason|1004|reasonCode|replyCode" src/app
 
 //# 2. Catch any dynamic or split addressValidation* keys in HTML/TS
-rg -n "addressValidation" src/app/components/address-validation-dialog
+grep -rn "addressValidation" src/app/components/address-validation-dialog
+
 
 
 
