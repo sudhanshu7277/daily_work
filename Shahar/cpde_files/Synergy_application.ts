@@ -1355,4 +1355,22 @@ npx jest phone-section.component.spec.ts address-validation-dialog.component.spe
 
 
 
+// 21106 changes
+
+
+"addressValidationReasonDTitle": "Vérifiez votre numéro d'appartement",
+"addressValidationReasonD": "Nous n'avons pas pu vérifier le numéro d'appartement pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonBTitle": "Vérifiez votre adresse",
+"addressValidationReasonB": "Des renseignements supplémentaires sont requis pour vérifier votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonPTitle": "Vérifiez votre adresse",
+"addressValidationReasonP": "Nous n'avons pas pu vérifier les renseignements sur le service de case postale, le sac ou la case postale pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonMTitle": "Vérifiez votre adresse",
+"addressValidationReasonM": "Nous avons trouvé plusieurs correspondances pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonRTitle": "Vérifiez votre adresse",
+"addressValidationReasonR": "Nous n'avons pas pu vérifier l'indicateur de mode de livraison pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonXTitle": "Vérifiez votre adresse",
+"addressValidationReasonX": "L'adresse que vous avez saisie ne répond pas aux normes de Postes Canada. Veuillez passer en revue l'adresse suggérée avant de poursuivre."
+
+
+
 
