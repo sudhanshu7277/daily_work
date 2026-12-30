@@ -1641,6 +1641,17 @@ catchError(err => {
   return throwError(() => err);
 }),
 
+//
+
+tap(() => {
+  const messageKey = ContactFacade.successMessageKeyFor(entities);
+  this.setTerminalStatus(entities, status =>
+    this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey),
+  );
+  void this.addressInvalidation.publish();
+}),
+
+//
 
 
 // 2. src/app/core/facades/account.facade.ts — Pass correlationId in reportFailure
