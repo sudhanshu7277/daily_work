@@ -1491,6 +1491,21 @@ npx jest address-validation-dialog.component.spec.ts
 git diff --stat
 
 
+////
+
+const UNCORRECTABLE_REASON_KEY_MAP: Readonly<Record<string, string>> = {
+  Z: 'addressValidationReasonZ',
+  D: 'addressValidationReasonD',
+  H: 'addressValidationReasonH',
+  B: 'addressValidationReasonB',
+  P: 'addressValidationReasonP',
+  M: 'addressValidationReasonM',
+  R: 'addressValidationReasonR',
+  X: 'addressValidationReasonX',
+};
+
+
+
 
 
 
