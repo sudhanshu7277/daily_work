@@ -1595,4 +1595,84 @@ git grep -n "phoneDuplicateDevice\|PhysicalAddressUpdated\|correlationId\|setSta
 
 
 
+///// Create a fresh branch from release/1.0 so your CCAGILE-18645 follow-up PR stays cleanly separated from PR #218 (CCAGILE-21125):
+
+git checkout release/1.0
+git pull origin release/1.0
+git checkout -b fix/CCAGILE-18645-banner-params
+
+
+// 1. src/app/core/facades/contact.facade.ts — Pass correlationId & { phone } / { email } params
+// In saveContacts(), pass { phone } / { email } (when available) on success, and pass 
+// { correlationId } on failure so contactUpdateFailedBody doesn't render Correlation ID:  
+// blank. Also wire StatusMessageKey.PhoneDuplicateDevice if the API error indicates a duplicate-device conflict.
+
+
+tap(() => {
+  const messageKey = ContactFacade.successMessageKeyFor(entities);
++        const params = {
++          ...(changes.emails?.[0]?.emailAddress ? { email: changes.emails[0].emailAddress } : {}),
++          ...(changes.phones?.[0]?.phoneNumber ? { phone: changes.phones[0].phoneNumber } : {}),
++        };
+  this.setTerminalStatus(entities, status =>
+-          this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey),
++          this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey, params),
+  );
+  void this.addressInvalidation.publish();
+}),
+catchError(err => {
+  if (!this.isCurrentGeneration(generation)) {
+    return EMPTY;
+  }
+
+-        const message = StatusMessageKey.ContactUpdateFailed;
++        const isDuplicateDevice = /duplicate/i.test(describeApiError(err));
++        const message = isDuplicateDevice
++          ? StatusMessageKey.PhoneDuplicateDevice
++          : StatusMessageKey.ContactUpdateFailed;
++        const correlationId =
++          (err as any)?.headers?.get?.('x-correlation-id') ??
++          (err as any)?.error?.correlationId ??
++          'n/a';
+  this.setTerminalStatus(entities, status =>
+-          this.statusStore.setStatusError(status, message),
++          this.statusStore.setStatusError(status, message, '*', { correlationId }),
+  );
+  return throwError(() => err);
+}),
+
+
+
+// 2. src/app/core/facades/account.facade.ts — Pass correlationId in reportFailure
+// In maintainContactAddress() (lines 191–196), include correlationId alongside account, address, and reason:
+
+
+const reportFailure = (messageKey: StatusMessageKey, err: unknown): void => {
+  +      const correlationId =
+  +        (err as any)?.headers?.get?.('x-correlation-id') ??
+  +        (err as any)?.error?.correlationId ??
+  +        'n/a';
+         this.statusStore.setStatusError(StatusEntity.Account, messageKey, id, {
+           account: account.number,
+           address: AccountFacade.shortAddress(maintainAddress, record),
+           reason: describeApiError(err),
+  +        correlationId,
+         });
+       };
+
+       
+
+// 3. src/app/core/facades/contact.facade.spec.ts — Update test expectation for the new params
+// If any spec in contact.facade.spec.ts asserts exact args on setStatusError or setStatus 
+// (such as line 945 checking StatusMessageKey.ContactUpdateFailed), update it to match the added id ('*') 
+// and params ({ correlationId }):
+
+
+npx jest src/app/core/facades/contact.facade.spec.ts src/app/core/facades/account.facade.spec.ts
+
+
+
+
+
+
 
