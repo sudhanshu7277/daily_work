@@ -1349,4 +1349,10 @@ accountPhoneInternationalInvalid: "Entrez un numéro de téléphone valide"
 "ioProgressSavingAddress": "Enregistrement de l'adresse"
 
 
+// run tests
+
+npx jest phone-section.component.spec.ts address-validation-dialog.component.spec.ts
+
+
+
 
