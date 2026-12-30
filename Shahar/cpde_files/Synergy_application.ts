@@ -1320,3 +1320,33 @@ accountPhoneDomesticInvalid: "Entrez un numéro de téléphone valide"
 accountPhoneInternationalInvalid: "Entrez un numéro de téléphone valide"
 
 
+//// CHANGES FOR STORY -- CCAGILE-21410
+
+// // Here is the final, consolidated list of edits for both files before you raise the PR:
+
+// src/asset/i18n/en.json — 4 updates
+
+"nonResidentChecklistRequired": "Your customer has a Non-resident Address. Reason(s) for opening and maintaining an account at BMO are required. Select all that apply:",
+"nonPhysicalAddressWarningTitle": "The Home address you entered is not a Physical Address",
+"ioProgressValidatingAddress": "Validating address",
+"ioProgressSavingAddress": "Saving address"
+
+
+
+// (Kept nonResidentCheck2 as "Canadian student studying overseas" instead of Jira's "oversees" typo.)
+
+// src/asset/i18n/fr.json — 9 updates
+
+
+"nonResidentChecklistRequired": "Le client a une adresse de non-résident. Les raisons de l'ouverture et de la tenue d'un compte à BMO sont requises. Sélectionnez toutes les réponses qui s'appliquent :",
+"homeAddressUsSearchAddress": "Rechercher l'adresse",
+"unitNumber": "Numéro d'unité (facultatif)",
+"deliveryMethod": "Mode de livraison (facultatif)",
+"installationType": "Type d'installation (facultatif)",
+"editBusinessAddress": "Modifier adresse de l'entreprise",
+"nonPhysicalAddressWarningTitle": "L'adresse du domicile saisie n'est pas une adresse physique.",
+"ioProgressValidatingAddress": "Validation de l'adresse",
+"ioProgressSavingAddress": "Enregistrement de l'adresse"
+
+
+
