@@ -1430,5 +1430,17 @@ grep -rn "addressValidation" src/app/components/address-validation-dialog
 // in isolation—check where addressValidationReasonDefaultBody / addressValidationReasonZ 
 // are referenced so any new keys follow the exact same convention.
 
+=========================================================================================================================================================
+
+// 1. Check What Was Already Committed for CCAGILE-21106
+//Run these in Git Bash (MINGW64) to see the exact commits and files touched previously for that story:
+
+# Find commits referencing CCAGILE-21106
+git log --grep="21106" --oneline -n 10
+
+# Or check the history of the validation dialog component directly
+git log --stat -n 5 -- src/app/components/address-validation-dialog/
+
+
 
 
