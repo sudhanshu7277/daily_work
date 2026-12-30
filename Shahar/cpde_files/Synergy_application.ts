@@ -1443,4 +1443,36 @@ git log --stat -n 5 -- src/app/components/address-validation-dialog/
 
 
 
+// What We Found in Your Component Files
+//Title mapping (address-validation-dialog.component.ts lines 72–83)
+
+switch (this.hardValidationPrompt?.reasonKey) {
+  case 'addressValidationReasonZ':
+    return 'addressValidationReasonZTitle';
+  case 'addressValidationReasonD':
+    return 'addressValidationReasonDTitle';
+  case 'addressValidationReasonH':
+    return 'addressValidationReasonHTitle';
+  case 'addressValidationReasonDefault':
+    return 'addressValidationReasonDefaultTitle';
+  default:
+    return 'addressValidationHardTitle';
+}
+
+
+// Body mapping (address-validation-dialog.component.html lines 34–40)
+
+} @else if (hardValidationPrompt) {
+  @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
+    <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
+  } @else {
+    <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
+  }
+}
+
+
+
+
+
+
 
