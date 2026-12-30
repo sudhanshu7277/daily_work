@@ -1688,7 +1688,21 @@ git grep -n "correlationId"
 
 
 
+// Fix for src/app/core/facades/contact.facade.spec.ts
+//Update those two lines to expect StatusMessageKey.ContactUpdateFailed (matching line 945, which was already updated in PR #217):
+//Line 320:
+
+-  expect(facade.getError()).toContain('boom');
++  expect(facade.getError()).toContain(StatusMessageKey.ContactUpdateFailed);
 
 
+//Line 333:
 
+-  expect(facade.getError()).toContain('unsuccessful response');
++  expect(facade.getError()).toContain(StatusMessageKey.ContactUpdateFailed);
+
+
+// Re-run Jest after updating those two lines:
+
+npx jest src/app/core/facades/contact.facade.spec.ts src/app/core/facades/account.facade.spec.ts
 
