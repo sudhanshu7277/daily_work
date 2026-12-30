@@ -1554,3 +1554,18 @@ class="error-message"
 npx jest src/app/components/phone-section/phone-section.component.spec.ts src/app/pages/account-phone-number/account-phone-number.component.spec.ts src/app/services/address.service.spec.ts
 
 
+// 2. phone-section.component.spec.ts Line 364 — 000 area code assertion
+
+control.setValue('0005551234');
+-  expect(control.hasError('phoneNumberInvalid')).toBe(true);
++  expect(control.hasError('areaCodeZero')).toBe(true);
+
+
+
+// 3. phone-section.component.spec.ts Line 438 — not.toContain('phoneNumberRequired')
+
+await settle();
+-  expect(phoneErrorMessages(0)).not.toContain('phoneNumberRequired');
++  expect(phoneErrorMessages(0)).toContain('phoneNumberRequired');
+
+
