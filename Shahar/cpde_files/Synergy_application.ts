@@ -1416,187 +1416,36 @@ rg -n "addressValidationReason|1004|reasonCode|replyCode" src/app
 =========================================================================================================================================================
 
 
-// 1. src/app/components/address-validation-dialog/address-validation-dialog.component.html
+// 1. Required Verbiage Changes (Per Master Table)
 
-//Add the missing @else if (systemUnavailablePrompt) body branch inside 
-// <div modalContent> right after @else if (hardValidationPrompt) (lines 34–41).
+// src/asset/i18n/en.json
 
-
-} @else if (hardValidationPrompt) {
-  @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
-    <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
-  } @else {
-    <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
-  }
-} @else if (systemUnavailablePrompt) {
-  <p class="body-2">{{ 'addressValidationUnavailableBody' | translate }}</p>
-}
-</div>
+// No changes required. Every EN key referenced by the Master Developer & QA Field Validation Table already
+//  matches verbatim (phoneNumberRequired, phoneNumberInvalid, accountPhoneDomesticInvalid, 
+// accountPhoneInternationalInvalid, countryCodeRequired, accountPhoneCountryCodeInvalid, 
+// areaCodeInvalid, accountPhoneAreaCodeInvalid, internationalPhoneCountryTooltip, and emailInvalid).
+//src/asset/i18n/fr.json (Line 375)
 
 
-// 2. src/app/components/address-validation-dialog/address-validation-dialog.component.ts
-
-
-switch (this.hardValidationPrompt?.reasonKey) {
-  case 'addressValidationReasonZ':
-    return 'addressValidationReasonZTitle';
-  case 'addressValidationReasonD':
-    return 'addressValidationReasonDTitle';
-  case 'addressValidationReasonH':
-    return 'addressValidationReasonHTitle';
-  case 'addressValidationReasonDefault':
-    return 'addressValidationReasonDefaultTitle';
-  default:
-    return 'addressValidationHardTitle';
-}
-
-
-// 3. src/asset/i18n/en.json & src/asset/i18n/fr.json
-
-//No new addressValidationReason* additions are needed in the JSON files for the B/P/M/R titles 
-// because addressValidationHardTitle already covers them. Only add missing keys if you actually 
-// add new case branches in address-validation-dialog.component.ts or new reasonKey values in your
-//  mapping/model—for example, if you add a dedicated X title key:
-
-
-// en.json (only if wired in TS/HTML)
-"addressValidationReasonXTitle": "Verify your address",
-
-// fr.json (only if wired in TS/HTML)
-"addressValidationReasonXTitle": "Vérifiez votre adresse"
+-  "areaCodeInvalid": "Entrez un indicatif régional de 1 à 4 chiffres.",
++  "areaCodeInvalid": "Entrez un indicatif régional valide",
 
 
 
-// 4. src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts
-//Add a unit test asserting that when prompt is a SystemUnavailable outcome, the modal renders 
-// addressValidationUnavailableBody inside modalContent alongside cancel and continue.
-
-it('renders systemUnavailableBody for systemUnavailablePrompt', () => {
-  component.prompt = {
-    kind: AddressValidationOutcomeKind.SystemUnavailable,
-  } as AddressValidationOutcome;
-  component.ngOnChanges();
-  fixture.detectChanges();
-
-  const text = fixture.nativeElement.textContent;
-  expect(text).toContain('addressValidationUnavailableBody');
-});
+// 2. Full EN & FR Reference (Already Matching in Both Files)
 
 
 
-
-////
-
-npx jest address-validation-dialog.component.spec.ts
-git diff --stat
-
-
-////
-
-const UNCORRECTABLE_REASON_KEY_MAP: Readonly<Record<string, string>> = {
-  Z: 'addressValidationReasonZ',
-  D: 'addressValidationReasonD',
-  H: 'addressValidationReasonH',
-  B: 'addressValidationReasonB',
-  P: 'addressValidationReasonP',
-  M: 'addressValidationReasonM',
-  R: 'addressValidationReasonR',
-  X: 'addressValidationReasonX',
-};
-
-
-// 
-
-
-// Here are the exact, minimal changes to finish CCAGILE-21125 (PR #218) while leaving the temporary fr- placeholders and unrelated fallback keys untouched.
-
-// 1. src/asset/i18n/fr.json
-// Update line 375 so areaCodeInvalid matches the Master Validation Table verbatim:
-
-
-// line 375
-"areaCodeInvalid": "Entrez un indicatif régional valide",
-
-
-// 2. src/app/components/phone-section/phone-section.component.html
-
-//Add || getPhoneControl(i).dirty to the phoneNumberRequired condition 
-// (lines 138–145) so it matches every other error span on the input:
-
-<span
-  *ngIf="
-    getPhoneControl(i).hasError('required') &&
-    (getPhoneControl(i).touched || getPhoneControl(i).dirty)
-  "
-  class="error-message"
->{{ 'phoneNumberRequired' | translate }}</span>
-
-
-// 3. src/app/pages/account-phone-number/account-phone-number.component.html
-
-// Add || dirty to the three required checks so clearing or editing a field triggers
-//  the inline message immediately instead of waiting for blur:
-
-// Lines 80–86 (areaCode / dialing code):
-
-@if (
-  phoneForm.get('areaCode')?.hasError('required') &&
-  (phoneForm.get('areaCode')?.touched || phoneForm.get('areaCode')?.dirty)
-) {
-  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'countryCodeRequired' | translate }}</span>
-} @else if (phoneForm.controls.areaCode.touched && phoneForm.controls.areaCode.invalid) {
-  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'accountPhoneCountryCodeInvalid' | translate }}</span>
-}
-```[cite: 56]
-
-* **Lines 110–117 (`localAreaCode`):**
-```html
-@if (
-  phoneForm.get('localAreaCode')?.hasError('required') &&
-  (phoneForm.get('localAreaCode')?.touched || phoneForm.get('localAreaCode')?.dirty)
-) {
-  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'areaCodeRequired' | translate }}</span>
-} @else if (phoneForm.controls.localAreaCode.touched && phoneForm.controls.localAreaCode.invalid) {
-  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'accountPhoneAreaCodeInvalid' | translate }}</span>
-}
-```[cite: 57]
-
-* **Lines 141–145 (`phoneNumber`):**
-```html
-@if (
-  phoneForm.get('phoneNumber')?.hasError('required') &&
-  (phoneForm.get('phoneNumber')?.touched || phoneForm.get('phoneNumber')?.dirty)
-) {
-  <span id="accountPhoneNumberError" class="error-message">{{ 'phoneNumberRequired' | translate }}</span>
-}
-```[cite: 58]
-
----
-
-### Before Pushing / Resolving PR #218
-We are **not** calling this ready to merge yet until these three items are verified:
-1. Run Jest on the affected specs and confirm all pass:
-   ```bash
-   npx jest src/app/components/phone-section/phone-section.component.spec.ts src/app/pages/account-phone-number/account-phone-number.component.spec.ts src/app/services/address.service.spec.ts
-
-
-
-
-
-// 2. All Changes Required Specifically to Match the Master Table
-
-//If we stick strictly to the Master Developer & QA Field Validation Table (without adding extra cleanup),
-//  these are the only changes needed:
-
-
-
-#	File	Current	Required (per Master Table)
-1	src/asset/i18n/fr.json (line 375)	"areaCodeInvalid": "Entrez un indicatif régional de 1 à 4 chiffres."	"areaCodeInvalid": "Entrez un indicatif régional valide"
-2	src/app/components/phone-section/phone-section.component.html (line 141)	phoneNumberRequired only checks touched	Add || getPhoneControl(i).dirty so it shows on edit/clear, not just blur
-3	src/app/pages/account-phone-number/account-phone-number.component.html (lines 80–86, 110–117, 141–145)	required checks only check touched	Add || dirty to match the other error branches
-4	Domestic 000 Area Code (address.service.ts & account-phone-number.component.ts + both HTML files)	Returns { phoneNumberInvalid: true } → renders "Enter a valid phone number" / "Entrez un numéro de téléphone valide"	Master Table expects "Enter a phone number" / "Entrez un numéro de téléphone" (phoneNumberRequired)
-
-
+Key	en.json	fr.json
+phoneNumberRequired	Enter a phone number	  Entrez un numéro de téléphone
+phoneNumberInvalid	Enter a valid phone number	  Entrez un numéro de téléphone valide
+accountPhoneDomesticInvalid	Enter a valid phone number	  Entrez un numéro de téléphone valide
+accountPhoneInternationalInvalid	Enter a valid phone number	  Entrez un numéro de téléphone valide
+countryCodeRequired	Enter a country code	  Entrez un code de pays
+accountPhoneCountryCodeInvalid	Enter a valid country code	  Entrez un code de pays valide
+accountPhoneAreaCodeInvalid	Enter a valid area code	  Entrez un indicatif régional valide
+internationalPhoneCountryTooltip	An international phone number can contain a maximum of 15 digits, including the country code, area code, and phone number.	  Un numéro de téléphone international peut contenir un maximum de 15 chiffres, y compris le code de pays, l'indicatif régional et le numéro de téléphone.
+emailInvalid	Enter a valid email address	  Entrer une adresse courriel valide
 
 
 // Here are the final line-by-line changes for CCAGILE-21125 (PR #218).
@@ -1700,5 +1549,5 @@ class="error-message"
            ) {
 
             
-            
+
 
