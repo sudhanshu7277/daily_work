@@ -1373,4 +1373,61 @@ npx jest phone-section.component.spec.ts address-validation-dialog.component.spe
 
 
 
+////  30th dec 2026
+
+
+
+// 1. Quick Code Check (Before Editing the JSONs)
+
+// Search src/app to see how the dialog resolves titles and bodies for 1004:
+
+rg -n "addressValidationReason|1004|reasonCode|replyCode" src/app
+
+
+// src/asset/i18n/fr.json
+
+"addressValidationReasonDTitle": "Vérifiez votre numéro d'appartement",
+"addressValidationReasonD": "Nous n'avons pas pu vérifier le numéro d'appartement pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonBTitle": "Vérifiez votre adresse",
+"addressValidationReasonB": "Des renseignements supplémentaires sont requis pour vérifier votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonPTitle": "Vérifiez votre adresse",
+"addressValidationReasonP": "Nous n'avons pas pu vérifier les renseignements sur le service de case postale, le sac ou la case postale pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonMTitle": "Vérifiez votre adresse",
+"addressValidationReasonM": "Nous avons trouvé plusieurs correspondances pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonRTitle": "Vérifiez votre adresse",
+"addressValidationReasonR": "Nous n'avons pas pu vérifier l'indicateur de mode de livraison pour votre adresse. Veuillez passer en revue l'adresse suggérée avant de poursuivre.",
+"addressValidationReasonXTitle": "Vérifiez votre adresse",
+"addressValidationReasonX": "L'adresse que vous avez saisie ne répond pas aux normes de Postes Canada. Veuillez passer en revue l'adresse suggérée avant de poursuivre."
+
+
+//src/asset/i18n/en.json (parity with fr.json)
+
+"addressValidationReasonBTitle": "Verify your address",
+"addressValidationReasonB": "Additional details are needed to verify your address. Please review the suggested address before continuing.",
+"addressValidationReasonPTitle": "Verify your address",
+"addressValidationReasonP": "We couldn't verify the Lockbox, Bag or PO Box information for your address. Please review the suggested address before continuing.",
+"addressValidationReasonMTitle": "Verify your address",
+"addressValidationReasonM": "We found multiple matches for your address. Please review the suggested address before continuing.",
+"addressValidationReasonRTitle": "Verify your address",
+"addressValidationReasonR": "We couldn't verify the delivery method indicator for your address. Please review the suggested address before continuing.",
+"addressValidationReasonXTitle": "Verify your address",
+"addressValidationReasonX": "The address you entered doesn't meet Canada Post Standards. Please review the suggested address before continuing."
+
+
+
+// # 1. Template translate-pipe usages & reply/reason code handling
+rg -n "addressValidationReason|1004|reasonCode|replyCode" src/app
+
+//# 2. Catch any dynamic or split addressValidation* keys in HTML/TS
+rg -n "addressValidation" src/app/components/address-validation-dialog
+
+
+
+
+
+// Zero hits for B, P, M, R, or X: Don't guess new key names 
+// in isolation—check where addressValidationReasonDefaultBody / addressValidationReasonZ 
+// are referenced so any new keys follow the exact same convention.
+
+
 
