@@ -1505,7 +1505,200 @@ const UNCORRECTABLE_REASON_KEY_MAP: Readonly<Record<string, string>> = {
 };
 
 
+// 
+
+
+// Here are the exact, minimal changes to finish CCAGILE-21125 (PR #218) while leaving the temporary fr- placeholders and unrelated fallback keys untouched.
+
+// 1. src/asset/i18n/fr.json
+// Update line 375 so areaCodeInvalid matches the Master Validation Table verbatim:
+
+
+// line 375
+"areaCodeInvalid": "Entrez un indicatif régional valide",
+
+
+// 2. src/app/components/phone-section/phone-section.component.html
+
+//Add || getPhoneControl(i).dirty to the phoneNumberRequired condition 
+// (lines 138–145) so it matches every other error span on the input:
+
+<span
+  *ngIf="
+    getPhoneControl(i).hasError('required') &&
+    (getPhoneControl(i).touched || getPhoneControl(i).dirty)
+  "
+  class="error-message"
+>{{ 'phoneNumberRequired' | translate }}</span>
+
+
+// 3. src/app/pages/account-phone-number/account-phone-number.component.html
+
+// Add || dirty to the three required checks so clearing or editing a field triggers
+//  the inline message immediately instead of waiting for blur:
+
+// Lines 80–86 (areaCode / dialing code):
+
+@if (
+  phoneForm.get('areaCode')?.hasError('required') &&
+  (phoneForm.get('areaCode')?.touched || phoneForm.get('areaCode')?.dirty)
+) {
+  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'countryCodeRequired' | translate }}</span>
+} @else if (phoneForm.controls.areaCode.touched && phoneForm.controls.areaCode.invalid) {
+  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'accountPhoneCountryCodeInvalid' | translate }}</span>
+}
+```[cite: 56]
+
+* **Lines 110–117 (`localAreaCode`):**
+```html
+@if (
+  phoneForm.get('localAreaCode')?.hasError('required') &&
+  (phoneForm.get('localAreaCode')?.touched || phoneForm.get('localAreaCode')?.dirty)
+) {
+  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'areaCodeRequired' | translate }}</span>
+} @else if (phoneForm.controls.localAreaCode.touched && phoneForm.controls.localAreaCode.invalid) {
+  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'accountPhoneAreaCodeInvalid' | translate }}</span>
+}
+```[cite: 57]
+
+* **Lines 141–145 (`phoneNumber`):**
+```html
+@if (
+  phoneForm.get('phoneNumber')?.hasError('required') &&
+  (phoneForm.get('phoneNumber')?.touched || phoneForm.get('phoneNumber')?.dirty)
+) {
+  <span id="accountPhoneNumberError" class="error-message">{{ 'phoneNumberRequired' | translate }}</span>
+}
+```[cite: 58]
+
+---
+
+### Before Pushing / Resolving PR #218
+We are **not** calling this ready to merge yet until these three items are verified:
+1. Run Jest on the affected specs and confirm all pass:
+   ```bash
+   npx jest src/app/components/phone-section/phone-section.component.spec.ts src/app/pages/account-phone-number/account-phone-number.component.spec.ts src/app/services/address.service.spec.ts
 
 
 
+
+
+// 2. All Changes Required Specifically to Match the Master Table
+
+//If we stick strictly to the Master Developer & QA Field Validation Table (without adding extra cleanup),
+//  these are the only changes needed:
+
+
+
+#	File	Current	Required (per Master Table)
+1	src/asset/i18n/fr.json (line 375)	"areaCodeInvalid": "Entrez un indicatif régional de 1 à 4 chiffres."	"areaCodeInvalid": "Entrez un indicatif régional valide"
+2	src/app/components/phone-section/phone-section.component.html (line 141)	phoneNumberRequired only checks touched	Add || getPhoneControl(i).dirty so it shows on edit/clear, not just blur
+3	src/app/pages/account-phone-number/account-phone-number.component.html (lines 80–86, 110–117, 141–145)	required checks only check touched	Add || dirty to match the other error branches
+4	Domestic 000 Area Code (address.service.ts & account-phone-number.component.ts + both HTML files)	Returns { phoneNumberInvalid: true } → renders "Enter a valid phone number" / "Entrez un numéro de téléphone valide"	Master Table expects "Enter a phone number" / "Entrez un numéro de téléphone" (phoneNumberRequired)
+
+
+
+
+// Here are the final line-by-line changes for CCAGILE-21125 (PR #218).
+
+//1. src/asset/i18n/fr.json (Line 375)
+
+-  "areaCodeInvalid": "Entrez un indicatif régional de 1 à 4 chiffres.",
++  "areaCodeInvalid": "Entrez un indicatif régional valide",
+
+
+//2. src/app/components/phone-section/phone-section.component.html (Lines 138–145)
+
+<span
+*ngIf="
+  getPhoneControl(i).hasError('required') &&
+-          getPhoneControl(i).touched
++          (getPhoneControl(i).touched || getPhoneControl(i).dirty)
+"
+class="error-message"
+>{{ 'phoneNumberRequired' | translate }}</span>
+
+
+//3. src/app/pages/account-phone-number/account-phone-number.component.html
+
+// Lines 80–86 (areaCode / dialing code):
+
+@if (
+  phoneForm.get('areaCode')?.hasError('required') &&
+-          phoneForm.get('areaCode')?.touched
++          (phoneForm.get('areaCode')?.touched || phoneForm.get('areaCode')?.dirty)
+) {
+  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'countryCodeRequired' | translate }}</span>
+} @else if (phoneForm.controls.areaCode.touched && phoneForm.controls.areaCode.invalid) {
+  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'accountPhoneCountryCodeInvalid' | translate }}</span>
+}
+
+
+//Lines 110–117 (localAreaCode):
+
+@if (
+  phoneForm.get('localAreaCode')?.hasError('required') &&
+-          phoneForm.get('localAreaCode')?.touched
++          (phoneForm.get('localAreaCode')?.touched || phoneForm.get('localAreaCode')?.dirty)
+) {
+  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'areaCodeRequired' | translate }}</span>
+} @else if (phoneForm.controls.localAreaCode.touched && phoneForm.controls.localAreaCode.invalid) {
+  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'accountPhoneAreaCodeInvalid' | translate }}</span>
+}
+
+
+// Lines 141–145 (phoneNumber):
+
+@if (
+  phoneForm.get('phoneNumber')?.hasError('required') &&
+-          phoneForm.get('phoneNumber')?.touched
++          (phoneForm.get('phoneNumber')?.touched || phoneForm.get('phoneNumber')?.dirty)
+) {
+  <span id="accountPhoneNumberError" class="error-message">{{ 'phoneNumberRequired' | translate }}</span>
+}
+
+
+// 4. Optional — Strict Master Table Match for Domestic 000 Area Code
+//
+//Apply these only if you and Alla want 000 area code to display phoneNumberRequired ("Enter a phone number" / "Entrez un numéro de téléphone") instead of phoneNumberInvalid:
+
+// src/app/services/address.service.ts (Lines 160–161):
+
+
+
+-  return value.length === 10 && !value.startsWith('000') && !allDigitsIdentical(value.slice(3))
+-    ? null : { phoneNumberInvalid: true };
++  if (value.startsWith('000')) return { areaCodeZero: true };
++  return value.length === 10 && !allDigitsIdentical(value.slice(3))
++    ? null : { phoneNumberInvalid: true };
+
+
+// src/app/pages/account-phone-number/account-phone-number.component.ts (Lines 112–113):
+
+-  return value.length === 10 && !value.startsWith('000') && !allDigitsIdentical(value.slice(3))
+-    ? null : { phoneNumberInvalid: true };
++  if (value.startsWith('000')) return { areaCodeZero: true };
++  return value.length === 10 && !allDigitsIdentical(value.slice(3))
++    ? null : { phoneNumberInvalid: true };
+
+
+//src/app/components/phone-section/phone-section.component.html (Lines 139–141):
+
+*ngIf="
+-          getPhoneControl(i).hasError('required') &&
++          (getPhoneControl(i).hasError('required') || getPhoneControl(i).hasError('areaCodeZero')) &&
+           (getPhoneControl(i).touched || getPhoneControl(i).dirty)
+         "
+
+
+// src/app/pages/account-phone-number/account-phone-number.component.html (Lines 141–144):
+
+@if (
+  -          phoneForm.get('phoneNumber')?.hasError('required') &&
+  +          (phoneForm.get('phoneNumber')?.hasError('required') || phoneForm.get('phoneNumber')?.hasError('areaCodeZero')) &&
+             (phoneForm.get('phoneNumber')?.touched || phoneForm.get('phoneNumber')?.dirty)
+           ) {
+
+            
+            
 
