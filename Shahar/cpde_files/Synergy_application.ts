@@ -1413,38 +1413,29 @@ rg -n "addressValidationReason|1004|reasonCode|replyCode" src/app
 "addressValidationReasonXTitle": "Verify your address",
 "addressValidationReasonX": "The address you entered doesn't meet Canada Post Standards. Please review the suggested address before continuing."
 
-
-
-//# 1. Template translate-pipe usages & reply/reason code handling
-grep -rnE "addressValidationReason|1004|reasonCode|replyCode" src/app
-
-//# 2. Catch any dynamic or split addressValidation* keys in HTML/TS
-grep -rn "addressValidation" src/app/components/address-validation-dialog
-
-
-
-
-
-
-// Zero hits for B, P, M, R, or X: Don't guess new key names 
-// in isolation—check where addressValidationReasonDefaultBody / addressValidationReasonZ 
-// are referenced so any new keys follow the exact same convention.
-
 =========================================================================================================================================================
 
-// 1. Check What Was Already Committed for CCAGILE-21106
-//Run these in Git Bash (MINGW64) to see the exact commits and files touched previously for that story:
 
-# Find commits referencing CCAGILE-21106
-git log --grep="21106" --oneline -n 10
+// 1. src/app/components/address-validation-dialog/address-validation-dialog.component.html
 
-# Or check the history of the validation dialog component directly
-git log --stat -n 5 -- src/app/components/address-validation-dialog/
+//Add the missing @else if (systemUnavailablePrompt) body branch inside 
+// <div modalContent> right after @else if (hardValidationPrompt) (lines 34–41).
 
 
+} @else if (hardValidationPrompt) {
+  @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
+    <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
+  } @else {
+    <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
+  }
+} @else if (systemUnavailablePrompt) {
+  <p class="body-2">{{ 'addressValidationUnavailableBody' | translate }}</p>
+}
+</div>
 
-// What We Found in Your Component Files
-//Title mapping (address-validation-dialog.component.ts lines 72–83)
+
+// 2. src/app/components/address-validation-dialog/address-validation-dialog.component.ts
+
 
 switch (this.hardValidationPrompt?.reasonKey) {
   case 'addressValidationReasonZ':
@@ -1460,17 +1451,36 @@ switch (this.hardValidationPrompt?.reasonKey) {
 }
 
 
-// Body mapping (address-validation-dialog.component.html lines 34–40)
+// 3. src/asset/i18n/en.json & src/asset/i18n/fr.json
 
-} @else if (hardValidationPrompt) {
-  @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
-    <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
-  } @else {
-    <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
-  }
-}
+//No new addressValidationReason* additions are needed in the JSON files for the B/P/M/R titles 
+// because addressValidationHardTitle already covers them. Only add missing keys if you actually 
+// add new case branches in address-validation-dialog.component.ts or new reasonKey values in your
+//  mapping/model—for example, if you add a dedicated X title key:
 
 
+// en.json (only if wired in TS/HTML)
+"addressValidationReasonXTitle": "Verify your address",
+
+// fr.json (only if wired in TS/HTML)
+"addressValidationReasonXTitle": "Vérifiez votre adresse"
+
+
+
+// 4. src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts
+//Add a unit test asserting that when prompt is a SystemUnavailable outcome, the modal renders 
+// addressValidationUnavailableBody inside modalContent alongside cancel and continue.
+
+it('renders systemUnavailableBody for systemUnavailablePrompt', () => {
+  component.prompt = {
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+  } as AddressValidationOutcome;
+  component.ngOnChanges();
+  fixture.detectChanges();
+
+  const text = fixture.nativeElement.textContent;
+  expect(text).toContain('addressValidationUnavailableBody');
+});
 
 
 
