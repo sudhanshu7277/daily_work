@@ -380,7 +380,6 @@ catchError(err => {
 pnpm test -- contact.facade.spec.ts
 
 
-
   pnpm test -- contact.facade.spec.ts address.facade.spec.ts shared-notifications.component.spec.ts
 
 
@@ -388,5 +387,101 @@ pnpm test -- contact.facade.spec.ts
 
 
   pnpm exec jest contact.facade.spec.ts --watch
+
+
+
+
+  // Exact Changes Needed in src/asset/i18n/fr.json
+
+  - "phoneUpdatedSuccess": "Votre numéro de téléphone a bien été mis à jour à {{phone}}.",
++ "phoneUpdatedSuccess": "Votre numéro de téléphone a bien été mis à jour : {{phone}}.",
+
+
+- "contactUpdateFailedBody": "Nous n'avons pas pu enregistrer les modifications. Si le problème persiste, mettez à jour les coordonnées dans l'Explorateur des besoins.",
++ "contactUpdateFailedBody": "Nous n'avons pas pu enregistrer les modifications. Si le problème persiste, mettez à jour les coordonnées dans l'Explorateur des besoins. Code de corrélation : {{correlationId}}",
+
+
+- "ioNotificationErrorHeading": "Nous ne sommes pas en mesure de mettre à jour votre adresse.",
+- "ioNotificationErrorBody": "Nous n'avons pas pu enregistrer votre adresse. Veuillez passer en revue les renseignements sur l'adresse et réessayer.",
+- "ioNotificationSuccessHeading": "fr-Request completed successfully.",
+- "ioNotificationSuccessBody": "fr-Your changes have been saved.",
++ "ioNotificationErrorHeading": "Nous ne sommes pas en mesure de mettre à jour votre adresse",
++ "ioNotificationErrorBody": "Nous n'avons pas pu enregistrer votre adresse. Veuillez passer en revue les renseignements sur l'adresse et réessayer. Code de corrélation : {{correlationId}}",
++ "ioNotificationSuccessHeading": "Demande terminée avec succès.",
++ "ioNotificationSuccessBody": "Vos modifications ont été enregistrées.",
+
+
+
+- "phoneUpdatedSuccess": "Votre numéro de téléphone a bien été mis à jour à {{phone}}.",
++ "phoneUpdatedSuccess": "Votre numéro de téléphone a bien été mis à jour : {{phone}}.",
+
+
+
+- "contactUpdateFailedBody": "Nous n'avons pas pu enregistrer les modifications. Si le problème persiste, mettez à jour les coordonnées dans l'Explorateur des besoins.",
++ "contactUpdateFailedBody": "Nous n'avons pas pu enregistrer les modifications. Si le problème persiste, mettez à jour les coordonnées dans l'Explorateur des besoins. Code de corrélation : {{correlationId}}",
+
+
+
+- "ioNotificationErrorHeading": "Nous ne sommes pas en mesure de mettre à jour votre adresse.",
+- "ioNotificationErrorBody": "Nous n'avons pas pu enregistrer votre adresse. Veuillez passer en revue les renseignements sur l'adresse et réessayer.",
+- "ioNotificationSuccessHeading": "fr-Request completed successfully.",
+- "ioNotificationSuccessBody": "fr-Your changes have been saved.",
++ "ioNotificationErrorHeading": "Nous ne sommes pas en mesure de mettre à jour votre adresse",
++ "ioNotificationErrorBody": "Nous n'avons pas pu enregistrer votre adresse. Veuillez passer en revue les renseignements sur l'adresse et réessayer. Code de corrélation : {{correlationId}}",
++ "ioNotificationSuccessHeading": "Demande terminée avec succès.",
++ "ioNotificationSuccessBody": "Vos modifications ont été enregistrées.",
+
+
+/// 1. src/app/core/stores/address.store.ts (lines 153–155)
+//setAddressStatus currently only takes (state, id, message?) — 
+// it does not accept params, even though setEntityStatus (line 30) already supports params?:
+
+- setAddressStatus(state: AddressStatusState | null, id: AddressType | '*' = '*', message?: string) {
+    -   setEntityStatus(store, StatusEntity.Address, state, id, message);
+    - }
+    + setAddressStatus(
+    +   state: AddressStatusState | null,
+    +   id: AddressType | '*' = '*',
+    +   message?: string,
+    +   params?: Record<string, string>,
+    + ) {
+    +   setEntityStatus(store, StatusEntity.Address, state, id, message, params);
+    + }
+
+
+// 2. src/app/core/facades/address.facade.ts (updateAddressAfterValidation, lines 617–628)
+// Currently it emits StatusMessageKey.BusinessAddressUpdated without passing { address } 
+// in params. Pass the saved/formatted address as the 4th argument so {{address}} 
+// interpolates instead of rendering empty or falling back:
+
+tap(() => {
+    this.dropEndDatedAddresses(endDateAddressTypes);
+    this.addressStore.clearStagedAddress();
+    const messageKey =
+      addressType === ADDRESS_TYPE_BUSINESS
+        ? StatusMessageKey.BusinessAddressUpdated
+        : StatusMessageKey.AddressUpdated;
++        const savedAddress = this.getAddress(addressType) ?? updated;
++        const formattedAddress = [
++          savedAddress.streetNumber,
++          savedAddress.streetName,
++          savedAddress.city,
++          savedAddress.province || savedAddress.state,
++          savedAddress.canadianPostalCode || savedAddress.usZipCode || savedAddress.internationalPostalCode,
++        ]
++          .filter(Boolean)
++          .join(' ');
+    this.addressStore.setAddressStatus(
+      AddressStatusState.Saved,
+      addressType,
+      messageKey,
++          { address: formattedAddress },
+    );
+    void this.addressInvalidation.publish();
+  }),
+
+
+
+
 
 
