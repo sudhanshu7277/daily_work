@@ -272,33 +272,35 @@ switch (this.hardValidationPrompt?.reasonKey) {
       return 'addressValidationHardTitle';
   }
 
-  // 4 Exact Lines to Insert (After Line 38, Inside @else if (hardValidationPrompt))
+  // 4
 
-  34    } @else if (hardValidationPrompt) {
-    35      @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
-    36        <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
-    37      } @else {
-    38        <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
-    38.1      @if (hardValidationPrompt.suggestedAddress) {
-    38.2        <div class="address-comparison">
-    38.3          <div class="address-comparison__address">
-    38.4            <p class="body-2 address-comparison__label">{{ 'addressValidationEntered' | translate }}</p>
-    38.5            <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.address) }}</p>
-    38.6            <ng-container
-    38.7              *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.address }"
-    38.8            ></ng-container>
-    38.9          </div>
-    38.10         <div class="address-comparison__address">
-    38.11           <p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate }}</p>
-    38.12           <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.suggestedAddress) }}</p>
-    38.13           <ng-container
-    38.14             *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.suggestedAddress }"
-    38.15           ></ng-container>
-    38.16         </div>
-    38.17       </div>
-    38.18     }
-    39      }
-    
+} @else if (hardValidationPrompt) {
+    @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
+      <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
+    } @else {
+      <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
+      @if (hardValidationPrompt.suggestedAddress) {
+        <div class="address-comparison">
+          <div class="address-comparison__address">
+            <p class="body-2 address-comparison__label">{{ 'addressValidationEntered' | translate }}</p>
+            <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.address) }}</p>
+            <ng-container
+              *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.address }"
+            ></ng-container>
+          </div>
+          <div class="address-comparison__address">
+            <p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate }}</p>
+            <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.suggestedAddress) }}</p>
+            <ng-container
+              *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.suggestedAddress }"
+            ></ng-container>
+          </div>
+        </div>
+      }
+    }
+  } @else if (systemUnavailablePrompt) {
+
+
 
     
     // Footer (Lines 84–96):
