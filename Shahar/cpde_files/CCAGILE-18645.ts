@@ -550,6 +550,25 @@ this.contactFacade
     context,
   )
 
+// Exact Fix in src/app/pages/business-address/business-address.component.spec.ts
+// Update lines 96–99 to expect StatusMessageKey.BusinessAddressUpdated and params when mode === 'editAddress':
 
 
-pnpm test address.facade.spec.ts
+expect(store.getStatus(StatusEntity.Account, 'businessAddressUpdate')).toEqual({
+    state: AddressStatusState.Saved,
+-    message: mode === 'newAddress' ? StatusMessageKey.AddressSaved : StatusMessageKey.AddressUpdated,
++    ...(mode === 'newAddress'
++      ? { message: StatusMessageKey.AddressSaved }
++      : {
++          message: StatusMessageKey.BusinessAddressUpdated,
++          params: { address: '1 Main St Toronto ON M5H2N2' },
++        }),
+  });
+
+
+
+  //// test
+
+  pnpm test -- business-address.component.spec.ts
+
+  pnpm test -- customer-section.component.spec.ts
