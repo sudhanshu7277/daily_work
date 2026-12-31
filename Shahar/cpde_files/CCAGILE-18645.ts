@@ -513,6 +513,11 @@ protected override afterSaveSuccess(): void {
 
   "businessAddressUpdatedSuccess": "Votre adresse d’entreprise a bien été mise à jour à {{address}}.",
 
+  To double-check the two remaining spots we flagged earlier on this same screen:
+
+Line 368 (contactUpdateFailedBody) is missing Code de corrélation : {{correlationId}} at the end.
+When you toggle the UI to FR right now, the heading above this banner will still pull from ioNotificationSuccessHeading (which currently has "fr-Request completed successfully." unless you updated it).
+
 
 
 
