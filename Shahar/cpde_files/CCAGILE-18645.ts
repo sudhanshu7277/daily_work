@@ -581,3 +581,9 @@ expect(store.getStatus(StatusEntity.Account, 'businessAddressUpdate')).toEqual({
   pnpm test -- business-address.component.spec.ts
 
   pnpm test -- customer-section.component.spec.ts
+
+
+  /////
+
+  pnpm test -- customer-section.component.spec.ts --verbose 2>&1 | grep -E "●|FAIL"
+
