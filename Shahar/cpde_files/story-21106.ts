@@ -271,27 +271,34 @@ switch (this.hardValidationPrompt?.reasonKey) {
     default:
       return 'addressValidationHardTitle';
   }
-  ```[cite: 62, 80]
-  
-  ---
-  
-  ### 4. `src/app/components/address-validation-dialog/address-validation-dialog.component.html`
-  * **Body (Lines 34–39, inside `@else if (hardValidationPrompt)`):**
-    Keep the existing `addressValidationReasonDefaultBody` / `reasonKey` paragraph, and right below it add the `You entered:` / `Suggested:` block when `reasonKey !== 'addressValidationReasonDefault' && hardValidationPrompt.suggestedAddress`:
-    ```html
-    @if (
-      hardValidationPrompt.reasonKey !== 'addressValidationReasonDefault' &&
-      hardValidationPrompt.suggestedAddress
-    ) {
-      <div class="address-comparison">
-        <p>
-          {{ 'addressValidationEntered' | translate: { address: formatAddress(hardValidationPrompt.address) } }}
-        </p>
-        <p>
-          {{ 'addressValidationSuggested' | translate: { address: formatAddress(hardValidationPrompt.suggestedAddress) } }}
-        </p>
-      </div>
-    }
+
+  // 4 Exact Lines to Insert (After Line 38, Inside @else if (hardValidationPrompt))
+
+  34    } @else if (hardValidationPrompt) {
+    35      @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
+    36        <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
+    37      } @else {
+    38        <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
+    38.1      @if (hardValidationPrompt.suggestedAddress) {
+    38.2        <div class="address-comparison">
+    38.3          <div class="address-comparison__address">
+    38.4            <p class="body-2 address-comparison__label">{{ 'addressValidationEntered' | translate }}</p>
+    38.5            <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.address) }}</p>
+    38.6            <ng-container
+    38.7              *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.address }"
+    38.8            ></ng-container>
+    38.9          </div>
+    38.10         <div class="address-comparison__address">
+    38.11           <p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate }}</p>
+    38.12           <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.suggestedAddress) }}</p>
+    38.13           <ng-container
+    38.14             *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.suggestedAddress }"
+    38.15           ></ng-container>
+    38.16         </div>
+    38.17       </div>
+    38.18     }
+    39      }
+    
 
     
     // Footer (Lines 84–96):
