@@ -1416,315 +1416,45 @@ rg -n "addressValidationReason|1004|reasonCode|replyCode" src/app
 =========================================================================================================================================================
 
 
-// 1. Required Verbiage Changes (Per Master Table)
+// Here is the clean, prioritized checklist of everything confirmed missing, untranslated, mismatched, or unverified for CCAGILE-21410:
 
-// src/asset/i18n/en.json
+1. Confirmed fr- Placeholders Still in src/asset/i18n/fr.json
+Line,Key,Current Value
+179,addPhysicalAddress,"""fr-Add physical address"""
+258,newBusinessAddress,"""fr-New business address"""
+260,newPhysicalAddress,"""fr-New physical address"""
+396,ioProgressSavedSuccess,"""fr-Address saved successfully."""
+398,ioProgressDeletedSuccess,"""fr-Address deleted successfully."""
+400,ioProgressLoadingAddress,"""fr-Loading addresses..."""
+402,ioProgressDeletingAddress,"""fr-Deleting address..."""
+403,ioProgressLoadingEmail,"""fr-Loading emails..."""
+404,ioProgressSavingEmail,"""fr-Saving email..."""
 
-// No changes required. Every EN key referenced by the Master Developer & QA Field Validation Table already
-//  matches verbatim (phoneNumberRequired, phoneNumberInvalid, accountPhoneDomesticInvalid, 
-// accountPhoneInternationalInvalid, countryCodeRequired, accountPhoneCountryCodeInvalid, 
-// areaCodeInvalid, accountPhoneAreaCodeInvalid, internationalPhoneCountryTooltip, and emailInvalid).
-//src/asset/i18n/fr.json (Line 375)
 
+// 2. Confirmed Mismatch in src/asset/i18n/fr.json
 
--  "areaCodeInvalid": "Entrez un indicatif régional de 1 à 4 chiffres.",
-+  "areaCodeInvalid": "Entrez un indicatif régional valide",
+Line,Key,Current Value,Expected (Jira Section 2.1)
+353,aptSuite,"""App./Bureau""","""Appartement/bureau"""
 
 
 
-// 2. Full EN & FR Reference (Already Matching in Both Files)
+// 3. Missing / Unconfirmed Keys in fr.json (Present in en.json, No Grep Hit in fr.json)
 
 
+en.json Line,Key(s),Expected French (Jira)
+48,effectiveDate,"""DATE D'ENTRÉE EN VIGUEUR :"""
+"44, 99","addHomeAddress, addHomeAddressTitle","""AJOUTER L'ADRESSE DU DOMICILE"""
+"45, 100","addBusinessAddress, addBusinessAddressTitle","""AJOUTER L'ADRESSE DE L'ENTREPRISE"""
+"56, 94","businessAddress, formTitle.100001","""Adresse de l'entreprise"""
 
-Key	en.json	fr.json
-phoneNumberRequired	Enter a phone number	  Entrez un numéro de téléphone
-phoneNumberInvalid	Enter a valid phone number	  Entrez un numéro de téléphone valide
-accountPhoneDomesticInvalid	Enter a valid phone number	  Entrez un numéro de téléphone valide
-accountPhoneInternationalInvalid	Enter a valid phone number	  Entrez un numéro de téléphone valide
-countryCodeRequired	Enter a country code	  Entrez un code de pays
-accountPhoneCountryCodeInvalid	Enter a valid country code	  Entrez un code de pays valide
-accountPhoneAreaCodeInvalid	Enter a valid area code	  Entrez un indicatif régional valide
-internationalPhoneCountryTooltip	An international phone number can contain a maximum of 15 digits, including the country code, area code, and phone number.	  Un numéro de téléphone international peut contenir un maximum de 15 chiffres, y compris le code de pays, l'indicatif régional et le numéro de téléphone.
-emailInvalid	Enter a valid email address	  Entrer une adresse courriel valide
 
+// Fastest Way to Actually Finish CCAGILE-21410
+// Instead of another grep round, drop one combined command in Git Bash and paste the output (or attach the files):
 
-// Here are the final line-by-line changes for CCAGILE-21125 (PR #218).
 
-//1. src/asset/i18n/fr.json (Line 375)
+node -e 'const fs=require("fs"); console.log("=== EN ==="); console.log(fs.readFileSync("src/asset/i18n/en.json","utf8")); console.log("=== FR ==="); console.log(fs.readFileSync("src/asset/i18n/fr.json","utf8"));' > i18n-dump.txt
 
--  "areaCodeInvalid": "Entrez un indicatif régional de 1 à 4 chiffres.",
-+  "areaCodeInvalid": "Entrez un indicatif régional valide",
 
+/// Or if en.json / fr.json are too big for one paste, run just the placeholder & key-diff check:
 
-//2. src/app/components/phone-section/phone-section.component.html (Lines 138–145)
-
-<span
-*ngIf="
-  getPhoneControl(i).hasError('required') &&
--          getPhoneControl(i).touched
-+          (getPhoneControl(i).touched || getPhoneControl(i).dirty)
-"
-class="error-message"
->{{ 'phoneNumberRequired' | translate }}</span>
-
-
-//3. src/app/pages/account-phone-number/account-phone-number.component.html
-
-// Lines 80–86 (areaCode / dialing code):
-
-@if (
-  phoneForm.get('areaCode')?.hasError('required') &&
--          phoneForm.get('areaCode')?.touched
-+          (phoneForm.get('areaCode')?.touched || phoneForm.get('areaCode')?.dirty)
-) {
-  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'countryCodeRequired' | translate }}</span>
-} @else if (phoneForm.controls.areaCode.touched && phoneForm.controls.areaCode.invalid) {
-  <span id="accountPhoneAreaCodeError" class="error-message">{{ 'accountPhoneCountryCodeInvalid' | translate }}</span>
-}
-
-
-//Lines 110–117 (localAreaCode):
-
-@if (
-  phoneForm.get('localAreaCode')?.hasError('required') &&
--          phoneForm.get('localAreaCode')?.touched
-+          (phoneForm.get('localAreaCode')?.touched || phoneForm.get('localAreaCode')?.dirty)
-) {
-  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'areaCodeRequired' | translate }}</span>
-} @else if (phoneForm.controls.localAreaCode.touched && phoneForm.controls.localAreaCode.invalid) {
-  <span id="accountPhoneLocalAreaCodeError" class="error-message">{{ 'accountPhoneAreaCodeInvalid' | translate }}</span>
-}
-
-
-// Lines 141–145 (phoneNumber):
-
-@if (
-  phoneForm.get('phoneNumber')?.hasError('required') &&
--          phoneForm.get('phoneNumber')?.touched
-+          (phoneForm.get('phoneNumber')?.touched || phoneForm.get('phoneNumber')?.dirty)
-) {
-  <span id="accountPhoneNumberError" class="error-message">{{ 'phoneNumberRequired' | translate }}</span>
-}
-
-
-// 4. Optional — Strict Master Table Match for Domestic 000 Area Code
-//
-//Apply these only if you and Alla want 000 area code to display phoneNumberRequired ("Enter a phone number" / "Entrez un numéro de téléphone") instead of phoneNumberInvalid:
-
-// src/app/services/address.service.ts (Lines 160–161):
-
-
-
--  return value.length === 10 && !value.startsWith('000') && !allDigitsIdentical(value.slice(3))
--    ? null : { phoneNumberInvalid: true };
-+  if (value.startsWith('000')) return { areaCodeZero: true };
-+  return value.length === 10 && !allDigitsIdentical(value.slice(3))
-+    ? null : { phoneNumberInvalid: true };
-
-
-// src/app/pages/account-phone-number/account-phone-number.component.ts (Lines 112–113):
-
--  return value.length === 10 && !value.startsWith('000') && !allDigitsIdentical(value.slice(3))
--    ? null : { phoneNumberInvalid: true };
-+  if (value.startsWith('000')) return { areaCodeZero: true };
-+  return value.length === 10 && !allDigitsIdentical(value.slice(3))
-+    ? null : { phoneNumberInvalid: true };
-
-
-//src/app/components/phone-section/phone-section.component.html (Lines 139–141):
-
-*ngIf="
--          getPhoneControl(i).hasError('required') &&
-+          (getPhoneControl(i).hasError('required') || getPhoneControl(i).hasError('areaCodeZero')) &&
-           (getPhoneControl(i).touched || getPhoneControl(i).dirty)
-         "
-
-
-// src/app/pages/account-phone-number/account-phone-number.component.html (Lines 141–144):
-
-@if (
-  -          phoneForm.get('phoneNumber')?.hasError('required') &&
-  +          (phoneForm.get('phoneNumber')?.hasError('required') || phoneForm.get('phoneNumber')?.hasError('areaCodeZero')) &&
-             (phoneForm.get('phoneNumber')?.touched || phoneForm.get('phoneNumber')?.dirty)
-           ) {
-
-            
-// 
-
-npx jest src/app/components/phone-section/phone-section.component.spec.ts src/app/pages/account-phone-number/account-phone-number.component.spec.ts src/app/services/address.service.spec.ts
-
-
-// 2. phone-section.component.spec.ts Line 364 — 000 area code assertion
-
-control.setValue('0005551234');
--  expect(control.hasError('phoneNumberInvalid')).toBe(true);
-+  expect(control.hasError('areaCodeZero')).toBe(true);
-
-
-
-// 3. phone-section.component.spec.ts Line 438 — not.toContain('phoneNumberRequired')
-
-await settle();
--  expect(phoneErrorMessages(0)).not.toContain('phoneNumberRequired');
-+  expect(phoneErrorMessages(0)).toContain('phoneNumberRequired');
-
-
-
-/// rechecking 18645
-
-//
-
-git grep -n "phoneDuplicateDevice\|PhysicalAddressUpdated\|correlationId\|setStatusError" src/app/
-
-
-// Final Changes (Follow-Up Only — Do Not Reopen PR #217 Unless QA Flags It)
-// Because PR #217 is already merged, the only code/i18n change worth considering is if 
-// QA/PO still expects the un-struck emailUpdateFailed key to match the old strike-through wording:
-
-
-// src/asset/i18n/en.json (optional follow-up only)
--  "emailUpdateFailed": "Update not completed",
-+  "emailUpdateFailed": "Unable to save changes",
-
-
-
-// src/asset/i18n/fr.json (optional follow-up only)
--  "emailUpdateFailed": "Mise à jour non effectuée",
-+  "emailUpdateFailed": "Impossible d'enregistrer les modifications",
-
-
-
-
-///// Create a fresh branch from release/1.0 so your CCAGILE-18645 follow-up PR stays cleanly separated from PR #218 (CCAGILE-21125):
-
-git checkout release/1.0
-git pull origin release/1.0
-git checkout -b fix/CCAGILE-18645-banner-params
-
-
-// 1. src/app/core/facades/contact.facade.ts — Pass correlationId & { phone } / { email } params
-// In saveContacts(), pass { phone } / { email } (when available) on success, and pass 
-// { correlationId } on failure so contactUpdateFailedBody doesn't render Correlation ID:  
-// blank. Also wire StatusMessageKey.PhoneDuplicateDevice if the API error indicates a duplicate-device conflict.
-
-
-tap(() => {
-  const messageKey = ContactFacade.successMessageKeyFor(entities);
-+        const params = {
-+          ...(changes.emails?.[0]?.emailAddress ? { email: changes.emails[0].emailAddress } : {}),
-+          ...(changes.phones?.[0]?.phoneNumber ? { phone: changes.phones[0].phoneNumber } : {}),
-+        };
-  this.setTerminalStatus(entities, status =>
--          this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey),
-+          this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey, params),
-  );
-  void this.addressInvalidation.publish();
-}),
-catchError(err => {
-  if (!this.isCurrentGeneration(generation)) {
-    return EMPTY;
-  }
-
--        const message = StatusMessageKey.ContactUpdateFailed;
-+        const isDuplicateDevice = /duplicate/i.test(describeApiError(err));
-+        const message = isDuplicateDevice
-+          ? StatusMessageKey.PhoneDuplicateDevice
-+          : StatusMessageKey.ContactUpdateFailed;
-+        const correlationId =
-+          (err as any)?.headers?.get?.('x-correlation-id') ??
-+          (err as any)?.error?.correlationId ??
-+          'n/a';
-  this.setTerminalStatus(entities, status =>
--          this.statusStore.setStatusError(status, message),
-+          this.statusStore.setStatusError(status, message, '*', { correlationId }),
-  );
-  return throwError(() => err);
-}),
-
-//
-
-tap(() => {
-  const messageKey = ContactFacade.successMessageKeyFor(entities);
-  this.setTerminalStatus(entities, status =>
-    this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey),
-  );
-  void this.addressInvalidation.publish();
-}),
-
-//
-
-
-// 2. src/app/core/facades/account.facade.ts — Pass correlationId in reportFailure
-// In maintainContactAddress() (lines 191–196), include correlationId alongside account, address, and reason:
-
-
-const reportFailure = (messageKey: StatusMessageKey, err: unknown): void => {
-  +      const correlationId =
-  +        (err as any)?.headers?.get?.('x-correlation-id') ??
-  +        (err as any)?.error?.correlationId ??
-  +        'n/a';
-         this.statusStore.setStatusError(StatusEntity.Account, messageKey, id, {
-           account: account.number,
-           address: AccountFacade.shortAddress(maintainAddress, record),
-           reason: describeApiError(err),
-  +        correlationId,
-         });
-       };
-
-       
-
-// 3. src/app/core/facades/contact.facade.spec.ts — Update test expectation for the new params
-// If any spec in contact.facade.spec.ts asserts exact args on setStatusError or setStatus 
-// (such as line 945 checking StatusMessageKey.ContactUpdateFailed), update it to match the added id ('*') 
-// and params ({ correlationId }):
-
-
-npx jest src/app/core/facades/contact.facade.spec.ts src/app/core/facades/account.facade.spec.ts
-
-
-// Once those two facade files are updated, check 
-
-git grep -n "correlationId"
-
-
-
-// Fix for src/app/core/facades/contact.facade.spec.ts
-//Update those two lines to expect StatusMessageKey.ContactUpdateFailed (matching line 945, which was already updated in PR #217):
-//Line 320:
-
--  expect(facade.getError()).toContain('boom');
-+  expect(facade.getError()).toContain(StatusMessageKey.ContactUpdateFailed);
-
-
-//Line 333:
-
--  expect(facade.getError()).toContain('unsuccessful response');
-+  expect(facade.getError()).toContain(StatusMessageKey.ContactUpdateFailed);
-
-
-// Re-run Jest after updating those two lines:
-
-npx jest src/app/core/facades/contact.facade.spec.ts src/app/core/facades/account.facade.spec.ts
-
-
-
-//
-
-adds correlationId param passing for AccountFacade/ContactFacade error banners and wires PhoneDuplicateDevice on duplicate-device errors for CCAGILE-18645.
-
-
-//////
-
-git grep -n "ioProgressValidatingAddress\|ioProgressSavingAddress\|Validating address\|Saving address" src/app/
-
-//
-
-git grep -n "RETURNED MAIL\|COURRIER RETOURNÉ\|EFFECTIVE DATE\|DATE D'ENTRÉE EN VIGUEUR\|Mark valid\|Marquer comme valide\|ADD BUSINESS ADDRESS\|AJOUTER L'ADRESSE DE L'ENTREPRISE\|ADD HOME ADDRESS\|AJOUTER L'ADRESSE DU DOMICILE\|Adresse du domicile" src/asset/i18n/
-
-//
-
-git grep -n "Physical address\|ADRESSE PHYSIQUE\|Business address\|Adresse de l'entreprise\|SUPPRIMER\|MODIFIER\|ADD HOME ADDRESS\|AJOUTER L'ADRESSE DU DOMICILE\|EFFECTIVE DATE\|DATE D'ENTRÉE EN VIGUEUR" src/asset/i18n/
-
-//
-git grep -ni "effective date\|date d'entr\|add business address\|ajouter l'adresse\|add home address\|physical address\|adresse physique\|business address\|adresse de l'entreprise\|supprimer\|modifier" src/asset/i18n/
-
+git grep -n "fr-" src/asset/i18n/fr.json
