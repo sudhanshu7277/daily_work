@@ -512,3 +512,13 @@ In the hardValidationPrompt block (lines 42 and 49), add { address: '' } to both
 
 npx jest src/app/core/facades/address.facade.spec.ts src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts
 
+/
+
+expect(result).toMatchObject({
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+    address: {
+      ...canadianAddress,
+      postalManagementVerificationCode: PostalVerificationCode.SystemUnavailable,
+    },
+  });
+  
