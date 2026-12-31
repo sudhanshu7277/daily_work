@@ -393,6 +393,20 @@ if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
       (btnClick)="select(choices.UseSuggested)"
     ></aba-button>
   } @else {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationReturn' | translate"
+      (btnClick)="select(choices.Return)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      buttonSize="small"
+      [label]="'addressValidationOverride' | translate"
+      (btnClick)="select(choices.Override)"
+    ></aba-button>
+  }
+
 
 
 //2. src/app/pages/address-page-base.ts (Lines 808–812)
