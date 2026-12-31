@@ -587,3 +587,6 @@ expect(store.getStatus(StatusEntity.Account, 'businessAddressUpdate')).toEqual({
 
   pnpm test -- customer-section.component.spec.ts --verbose 2>&1 | grep -E "●|FAIL"
 
+  pnpm test -- customer-section.component.spec.ts -t "hydrates business emails|preserves the Home email edit"
+
+
