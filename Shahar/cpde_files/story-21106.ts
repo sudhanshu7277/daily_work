@@ -372,11 +372,65 @@ if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
       ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
       : null,
   );
-```[cite: 6, 28, 29]
-
-The rest of the file (`isSameAddressIgnoringCaseAndSpacing`, `onSave`, `applyAddressToForm`, `onAddressValidationChoice`, etc.) remains as shown in your earlier screenshots[cite: 6, 7, 26, 27, 28, 29].
 
 
-  
+
+// 1. src/app/components/address-validation-dialog/address-validation-dialog.component.html (Line 102)
+
+//Change line 102 (} @else {) to:
+
+} @else if (hardValidationPrompt?.suggestedAddress) {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationUseMyAddress' | translate"
+      (btnClick)="select(choices.UseMyAddress)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      buttonSize="small"
+      [label]="'addressValidationUseSuggested' | translate"
+      (btnClick)="select(choices.UseSuggested)"
+    ></aba-button>
+  } @else {
+
+
+//2. src/app/pages/address-page-base.ts (Lines 808–812)
+
+// In awaitAddressValidationChoice(), replace lines 808–812:
+
+return of(
+    choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
+
+
+// with:
+
+if (
+    outcome.kind === AddressValidationOutcomeKind.HardValidation &&
+    outcome.suggestedAddress
+  ) {
+    if (choice === AddressValidationChoice.UseSuggested) {
+      const selected = withPostalVerification(
+        outcome.suggestedAddress,
+        PostalVerificationCode.Accurate,
+      );
+      this.applyAddressToForm(selected);
+      return of(selected);
+    }
+    return of(
+      choice === AddressValidationChoice.UseMyAddress
+        ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+        : null,
+    );
+  }
+
+  return of(
+    choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
 
 
