@@ -1481,3 +1481,12 @@ Line,Key,Current fr.json,Suggested French / Action
 
 git grep -n "text-transform" src/
 
+
+////
+
+
+sed -n '22,32p;91,101p' src/app/components/address-cards/address-cards.component.scss
+sed -n '9,20p' src/app/pages/contact-info/contact-info.component.scss
+sed -n '44,55p' src/styles/styles.scss
+
+
