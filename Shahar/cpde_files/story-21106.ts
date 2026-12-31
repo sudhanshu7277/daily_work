@@ -66,16 +66,119 @@ switch (this.hardValidationPrompt?.reasonKey) {
   
 // 3. src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts
 
-Line 224: Fix AddressValidationOqtccomeKind.HardValidation → AddressValidationOutcomeKind.HardValidation
+// Here are the exact before-and-after code changes for src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts, using the copy confirmed in your en.json:
 
-Lines 237–239 & 278–280: Update the stale SystemUnavailable translation stubs ('System cannot verify address right now.' / 'Review your address before continuing.') to match your current template/copy.
+// 1. Line 224 — Fix Enum Typo
+// Replace:
 
-Lines 357–412: Update the SystemUnavailable button/close assertions (currently expecting Continue / Cancel) and fix line 408 (fixture.componentInstance.dnModalClosed(); → fixture.componentInstance.onModalClosed();).
+expect(component.prompt).toMatchObject({
+    kind: AddressValidationOqtccomeKind.HardValidation,
+    reasonKey: 'addressValidationReasonDefault',
+  });
+
+  
+// With:
+
+expect(component.prompt).toMatchObject({
+    kind: AddressValidationOutcomeKind.HardValidation,
+    reasonKey: 'addressValidationReasonDefault',
+  });
+
+  
+// 2. Lines 237–240 & 278–281 — Update Stale SystemUnavailable Translation Stubs
+
+// In both tests ('renders system-unavailable copy and emits Continue when selected' 
+// and 'renders both unavailable body and review messages in the DOM'), update 
+// translate.setTranslation('en', ...) to match your current en.json values:
+// Replace lines 237–240:
+
+addressValidationUnavailableTitle: 'Address verification unavailable',
+addressValidationUnavailableBody: 'System cannot verify address right now.',
+addressValidationUnavailableReview: 'Please review your address before continuing.',
 
 
-// 4. src/app/core/facades/address.facade.spec.ts
+//With:
 
-Line 556: In the first SystemUnavailable it.each table ({ replyCode: '1006', expectedCode: '100014' }), change '100014' to '100004' once you apply the facade edit above.
+addressValidationUnavailableTitle: 'Verify your address',
+addressValidationUnavailableBody:
+  "We're unable to verify your address at this time. Please review the suggested address before continuing.",
+addressValidationUnavailableReview:
+  'Please review the suggested address before continuing.',
 
-Line 1329: In the updateAddress it.each table ({ replyCode: '1006', expectedCode: '100014' }), change '100014' to '100004' to stay consistent with the facade edit.
+//Replace lines 278–281:
 
+addressValidationUnavailableTitle: 'Address verification unavailable',
+addressValidationUnavailableBody: 'Service is temporarily unavailable.',
+addressValidationUnavailableReview: 'Review your details and continue.',
+
+
+//With:
+
+addressValidationUnavailableTitle: 'Verify your address',
+addressValidationUnavailableBody:
+  "We're unable to verify your address at this time. Please review the suggested address before continuing.",
+addressValidationUnavailableReview:
+  'Please review the suggested address before continuing.',
+
+
+  // 3. Line 408 — Fix dnModalClosed Typo
+//(Lines 357–412 test the current SystemUnavailable Continue/Cancel footer buttons in address-validation-dialog.component.html. If PO/QA confirms keeping Continue/Cancel as-is, only fix the typo on line 408 below.)
+
+// Replace line 408:
+
+fixture.componentInstance.dnModalClosed();
+expect(emitted).toContain(AddressValidationChoice.Cancel);
+
+
+//With:
+
+fixture.componentInstance.onModalClosed();
+expect(emitted).toContain(AddressValidationChoice.Cancel);
+
+
+// 4. Here are the exact before-and-after changes for src/app/core/facades/address.facade.spec.ts:
+
+// 1. Lines 551–558 (it.each in validation outcomes)
+// Replace line 556:
+
+
+it.each([
+    { replyCode: '1005', expectedCode: '100004' },
+    { replyCode: '1007', expectedCode: '100004' },
+    { replyCode: '', expectedCode: '100004' },
+    { replyCode: undefined, expectedCode: '100004' },
+    { replyCode: '1006', expectedCode: '100014' },
+    { replyCode: '9999', expectedCode: '100014' },
+  ])(
+
+// With:
+
+it.each([
+    { replyCode: '1005', expectedCode: '100004' },
+    { replyCode: '1007', expectedCode: '100004' },
+    { replyCode: '', expectedCode: '100004' },
+    { replyCode: undefined, expectedCode: '100004' },
+    { replyCode: '1006', expectedCode: '100004' },
+    { replyCode: '9999', expectedCode: '100014' },
+  ])(
+
+
+// 2. Lines 1327–1331 (it.each in updateAddress)
+//Replace line 1329:
+
+it.each([
+    { replyCode: '1005', expectedCode: '100004' },
+    { replyCode: '1006', expectedCode: '100014' },
+    { replyCode: '9999', expectedCode: '100014' },
+  ])('sends $expectedCode when continuing after reply $replyCode', async ({ replyCode, expectedCode }) => {
+
+// With:
+
+it.each([
+    { replyCode: '1005', expectedCode: '100004' },
+    { replyCode: '1006', expectedCode: '100004' },
+    { replyCode: '9999', expectedCode: '100014' },
+  ])('sends $expectedCode when continuing after reply $replyCode', async ({ replyCode, expectedCode }) => {
+
+
+    
