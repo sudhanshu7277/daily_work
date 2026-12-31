@@ -1717,4 +1717,9 @@ adds correlationId param passing for AccountFacade/ContactFacade error banners a
 
 git grep -n "ioProgressValidatingAddress\|ioProgressSavingAddress\|Validating address\|Saving address" src/app/
 
+//
+
+git grep -n "RETURNED MAIL\|COURRIER RETOURNÉ\|EFFECTIVE DATE\|DATE D'ENTRÉE EN VIGUEUR\|Mark valid\|Marquer comme valide\|ADD BUSINESS ADDRESS\|AJOUTER L'ADRESSE DE L'ENTREPRISE\|ADD HOME ADDRESS\|AJOUTER L'ADRESSE DU DOMICILE\|Adresse du domicile" src/asset/i18n/
+
+
 
