@@ -180,5 +180,196 @@ it.each([
     { replyCode: '9999', expectedCode: '100014' },
   ])('sends $expectedCode when continuing after reply $replyCode', async ({ replyCode, expectedCode }) => {
 
+// 1. src/app/core/models/address-validation.model.ts (Lines 54–58)
+//Add optional suggestedAddress to the HardValidation outcome variant.
+//Replace:
+
+| {
+    kind: AddressValidationOutcomeKind.HardValidation;
+    address: Address;
+    reasonKey: string;
+  }
+
+
+// With:
+
+| {
+    kind: AddressValidationOutcomeKind.HardValidation;
+    address: Address;
+    reasonKey: string;
+    suggestedAddress?: Address;
+  }
+
+
+// 2. `src/app/core/facades/address.facade.ts` (Lines 1082–1089)
+/// Pass `suggestedAddress` on `HardValidation` whenever `postalAddressCC` is returned for `1004` (`Z, D, H, B, P, M, R, X`, or unknown).
+
+// Replace
+
+if (output && replyCode === AddressValidationReplyCode.UncorrectableAddress) {
+return {
+  kind: AddressValidationOutcomeKind.HardValidation,
+  address,
+  reasonKey: resolveUncorrectableReasonKey(reasonCode),
+};
+}
+
+// With:
+
+if (output && replyCode === AddressValidationReplyCode.UncorrectableAddress) {
+    const suggestedAddress =
+      this.mapSuggestedAddress(address, output.postalAddressCC) ?? undefined;
+    return {
+      kind: AddressValidationOutcomeKind.HardValidation,
+      address,
+      reasonKey: resolveUncorrectableReasonKey(reasonCode),
+      ...(suggestedAddress ? { suggestedAddress } : {}),
+    };
+  }
+
+  
+// 3. src/app/components/address-validation-dialog/address-validation-dialog.component.ts (Lines 72–83)
+//Wire B, P, M, R, and X in modalTitleKey() so every 1004 subcode resolves to its own *Title key instead of falling back to addressValidationHardTitle.
+
+//Replace:
+
+switch (this.hardValidationPrompt?.reasonKey) {
+    case 'addressValidationReasonZ':
+      return 'addressValidationReasonZTitle';
+    case 'addressValidationReasonD':
+      return 'addressValidationReasonDTitle';
+    case 'addressValidationReasonH':
+      return 'addressValidationReasonHTitle';
+    case 'addressValidationReasonDefault':
+      return 'addressValidationReasonDefaultTitle';
+    default:
+      return 'addressValidationHardTitle';
+  }
+
+  
+  // With:
+
+  switch (this.hardValidationPrompt?.reasonKey) {
+    case 'addressValidationReasonZ':
+      return 'addressValidationReasonZTitle';
+    case 'addressValidationReasonD':
+      return 'addressValidationReasonDTitle';
+    case 'addressValidationReasonH':
+      return 'addressValidationReasonHTitle';
+    case 'addressValidationReasonB':
+      return 'addressValidationReasonBTitle';
+    case 'addressValidationReasonP':
+      return 'addressValidationReasonPTitle';
+    case 'addressValidationReasonM':
+      return 'addressValidationReasonMTitle';
+    case 'addressValidationReasonR':
+      return 'addressValidationReasonRTitle';
+    case 'addressValidationReasonX':
+      return 'addressValidationReasonXTitle';
+    case 'addressValidationReasonDefault':
+      return 'addressValidationReasonDefaultTitle';
+    default:
+      return 'addressValidationHardTitle';
+  }
+  ```[cite: 62, 80]
+  
+  ---
+  
+  ### 4. `src/app/components/address-validation-dialog/address-validation-dialog.component.html`
+  * **Body (Lines 34–39, inside `@else if (hardValidationPrompt)`):**
+    Keep the existing `addressValidationReasonDefaultBody` / `reasonKey` paragraph, and right below it add the `You entered:` / `Suggested:` block when `reasonKey !== 'addressValidationReasonDefault' && hardValidationPrompt.suggestedAddress`:
+    ```html
+    @if (
+      hardValidationPrompt.reasonKey !== 'addressValidationReasonDefault' &&
+      hardValidationPrompt.suggestedAddress
+    ) {
+      <div class="address-comparison">
+        <p>
+          {{ 'addressValidationEntered' | translate: { address: formatAddress(hardValidationPrompt.address) } }}
+        </p>
+        <p>
+          {{ 'addressValidationSuggested' | translate: { address: formatAddress(hardValidationPrompt.suggestedAddress) } }}
+        </p>
+      </div>
+    }
 
     
+    // Footer (Lines 84–96):
+// Leave addressValidationReasonDefault untouched (USE MY ADDRESS / CLOSE). 
+// For non-default hardValidationPrompt, add the suggestedAddress branch right 
+// before the RETURN / OVERRIDE fallback:
+
+
+} @else if (hardValidationPrompt?.suggestedAddress) {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationUseMyAddress' | translate"
+      (btnClick)="select(choices.UseMyAddress)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      buttonSize="small"
+      [label]="'addressValidationUseSuggested' | translate"
+      (btnClick)="select(choices.UseSuggested)"
+    ></aba-button>
+  } @else {
+    <!-- existing RETURN / OVERRIDE buttons stay here as fallback when no suggestedAddress is returned -->
+  }
+
+  
+
+  // 5. src/app/pages/address-page-base.ts (Lines 808–813)
+//Handle UseSuggested / UseMyAddress for HardValidation when outcome.suggestedAddress exists, 
+// keeping Override as the fallback when it doesn't.
+
+//Replace:
+
+return of(
+    choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
+
+  
+// With:
+
+if (
+    outcome.kind === AddressValidationOutcomeKind.HardValidation &&
+    outcome.suggestedAddress
+  ) {
+    if (choice === AddressValidationChoice.UseSuggested) {
+      const selected = withPostalVerification(
+        outcome.suggestedAddress,
+        PostalVerificationCode.Accurate,
+      );
+      this.applyAddressToForm(selected);
+      return of(selected);
+    }
+    return of(
+      choice === AddressValidationChoice.UseMyAddress
+        ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+        : null,
+    );
+  }
+  
+  return of(
+    choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
+
+  
+  //### What You Should Leave Alone
+  * **`en.json` & `fr.json` (lines 60–92):** All `1004` subcode titles, bodies, and `USE MY ADDRESS` / `USE SUGGESTED` / `CLOSE` labels are already present and match Jira (without Jira's stray space before the period in `P`)[cite: 62, 80, 99].
+  * **`default/unknown` (`addressValidationReasonDefault`):** Already renders with no address comparison and `USE MY ADDRESS` / `CLOSE`[cite: 110, 111].
+  
+  Once you save those 5 files and reload your `1004 + P` override in Chrome, 
+  you should see the subcode copy, `You entered:` / `Suggested:`, and **`USE MY ADDRESS` / `USE SUGGESTED`** 
+  in both EN and FR—then we can test the rest of the scenarios.
+
+  
+
+
+
+
