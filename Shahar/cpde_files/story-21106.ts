@@ -506,3 +506,9 @@ In the hardValidationPrompt block (lines 42 and 49), add { address: '' } to both
 
 
 <p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate: { address: '' } }}</p>
+
+
+//// tests
+
+npx jest src/app/core/facades/address.facade.spec.ts src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts
+
