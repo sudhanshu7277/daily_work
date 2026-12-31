@@ -1,0 +1,141 @@
+// Exact Fixes to Apply
+//1. src/app/core/stores/address.store.ts
+
+// Add optional params to setAddressStatusError (lines 161–163) so 
+// address errors can pass correlationId into setEntityStatus (which already supports it):
+
+setAddressStatusError(
+    message: string,
+    id: AddressType | '*' = '*',
+    params?: Record<string, string>,
+  ) {
+    setEntityStatus(store, StatusEntity.Address, AddressStatusState.Error, id, message, params);
+  }
+
+  
+  // 2. src/app/core/utils/party-v2.util.ts
+
+// Add a small helper right below describeApiError to pull a correlation/transaction ID 
+// from either Angular's HttpErrorResponse (err.error), the generated ApiError (err.body), 
+// or HTTP headers (if present), without changing how describeApiError formats strings:
+
+
+const CORRELATION_ID_KEYS = [
+    'correlationId',
+    'correlationID',
+    'transactionId',
+    'x-correlation-id',
+  ] as const;
+  
+  export function extractCorrelationId(err: unknown): string | undefined {
+    if (!err || typeof err !== 'object') {
+      return undefined;
+    }
+  
+    const httpErr = err as {
+      headers?: { get?: (name: string) => string | null };
+      error?: unknown;
+      body?: unknown;
+    };
+  
+    for (const key of CORRELATION_ID_KEYS) {
+      const headerVal = httpErr.headers?.get?.(key);
+      if (headerVal?.trim()) {
+        return headerVal.trim();
+      }
+    }
+  
+    const body = (httpErr.error ?? httpErr.body) as Record<string, unknown> | undefined;
+    if (body && typeof body === 'object') {
+      for (const key of CORRELATION_ID_KEYS) {
+        const value = body[key];
+        if (typeof value === 'string' && value.trim()) {
+          return value.trim();
+        }
+        if (typeof value === 'number') {
+          return String(value);
+        }
+      }
+    }
+  
+    return undefined;
+  }
+
+  
+  // 3. src/app/core/facades/contact.facade.ts
+// Import extractCorrelationId alongside describeApiError from '../utils/party-v2.util'.
+// In updateParty (lines 596–603), keep the raw err as { cause: err } when re-throwing 
+// (same pattern address.facade.ts already uses in validateAddress line 1117) so saveContacts can inspect it:
+
+catchError(err =>
+    throwError(
+      () =>
+        new Error(
+          `updatePartyUsingPost failed (partyId=${body.partyId}, partyType=${body.partyType}): ${describeApiError(err)}`,
+          { cause: err },
+        ),
+    ),
+  ),
+
+  
+// In saveContacts catchError (lines 193–198), branch for duplicate-device conflicts and pass { correlationId } to setStatusError:
+
+const rawErr = (err as { cause?: unknown })?.cause ?? err;
+const details = describeApiError(rawErr).toLowerCase();
+const isDuplicateDevice =
+  details.includes('duplicate') && details.includes('device');
+
+const correlationId = extractCorrelationId(rawErr);
+const message = isDuplicateDevice
+  ? StatusMessageKey.PhoneDuplicateDevice
+  : StatusMessageKey.ContactUpdateFailed;
+
+this.setTerminalStatus(entities, status =>
+  this.statusStore.setStatusError(
+    status,
+    message,
+    '*',
+    correlationId ? { correlationId } : undefined,
+  ),
+);
+return throwError(() => err);
+
+
+// Email deletion key in saveContacts (lines 180–185): When changes.emails only 
+// tombstones existing emails (all supplied entries have blank emailAddress and no phone
+//  changes were passed), emit StatusMessageKey.EmailDeleted instead of EmailUpdated
+
+
+const isEmailOnlyDelete =
+  !changes.phones &&
+  !!changes.emails?.length &&
+  changes.emails.every(entry => !entry.emailAddress.trim());
+
+const messageKey = isEmailOnlyDelete
+  ? StatusMessageKey.EmailDeleted
+  : ContactFacade.successMessageKeyFor(entities);
+
+
+
+/// 4. src/app/core/facades/address.facade.ts
+// Import extractCorrelationId alongside describeApiError from '../utils/party-v2.util'.
+// In updatePartyAddresses (lines 965–973), preserve { cause: err } on the thrown Error (matching contact.facade.ts).
+// In each save/delete catchError (createAddressAfterValidation line 508, updateAddressAfterValidation 
+// line 637, setAddressValidity line 718, removeAddress line 788), extract correlationId and pass it as the 
+// 3rd arg to setAddressStatusError:
+
+const rawErr = (err as { cause?: unknown })?.cause ?? err;
+const correlationId = extractCorrelationId(rawErr);
+this.addressStore.setAddressStatusError(
+  `Unable to update address: ${describeApiError(err)}`,
+  addressType,
+  correlationId ? { correlationId } : undefined,
+);
+
+
+/// 5. src/asset/i18n/fr.json
+
+// Remove the trailing period on line 382 so it matches en.json line 380:
+
+"ioNotificationErrorHeading": "Nous ne sommes pas en mesure de mettre à jour votre adresse",
+
