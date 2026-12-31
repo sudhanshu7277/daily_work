@@ -325,6 +325,58 @@ if (
       : null,
   );
 
+
+
+// In address-page-base.ts, awaitAddressValidationChoice() runs from lines 756–816, and the exact block to replace is lines 808–812 inside the concatMap(choice => ...) callback.
+
+// Current Lines 802–815
+
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+    return of(
+      choice === AddressValidationChoice.Continue ? outcome.address : null,
+    );
+  }
+
+  return of(
+    choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
+}),
+```[cite: 28, 29]
+
+### Replacement for Lines 808–812
+```ts
+  if (
+    outcome.kind === AddressValidationOutcomeKind.HardValidation &&
+    outcome.suggestedAddress
+  ) {
+    if (choice === AddressValidationChoice.UseSuggested) {
+      const selected = withPostalVerification(
+        outcome.suggestedAddress,
+        PostalVerificationCode.Accurate,
+      );
+      this.applyAddressToForm(selected);
+      return of(selected);
+    }
+    return of(
+      choice === AddressValidationChoice.UseMyAddress
+        ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+        : null,
+    );
+  }
+
+  return of(
+    choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
+```[cite: 6, 28, 29]
+
+The rest of the file (`isSameAddressIgnoringCaseAndSpacing`, `onSave`, `applyAddressToForm`, `onAddressValidationChoice`, etc.) remains as shown in your earlier screenshots[cite: 6, 7, 26, 27, 28, 29].
+
+
   
-  
+
 
