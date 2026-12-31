@@ -309,7 +309,20 @@ switch (this.hardValidationPrompt?.reasonKey) {
 // before the RETURN / OVERRIDE fallback:
 
 
-} @else if (hardValidationPrompt?.suggestedAddress) {
+} @else if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
+    <aba-button
+      type="tertiary"
+      buttonSize="small"
+      [label]="'addressValidationUseMyAddress' | translate"
+      (btnClick)="select(choices.UseMyAddress)"
+    ></aba-button>
+    <aba-button
+      type="primary"
+      buttonSize="small"
+      [label]="'addressValidationClose' | translate"
+      (btnClick)="select(choices.Cancel)"
+    ></aba-button>
+  } @else if (hardValidationPrompt.suggestedAddress) {
     <aba-button
       type="tertiary"
       buttonSize="small"
@@ -323,9 +336,9 @@ switch (this.hardValidationPrompt?.reasonKey) {
       (btnClick)="select(choices.UseSuggested)"
     ></aba-button>
   } @else {
-    <!-- existing RETURN / OVERRIDE buttons stay here as fallback when no suggestedAddress is returned -->
+    <!-- Keep your existing RETURN / OVERRIDE buttons here for hardValidationPrompt without suggestedAddress -->
   }
-
+  
   
 
   // 5. src/app/pages/address-page-base.ts (Lines 808–813)
