@@ -448,3 +448,47 @@ if (
   );
 
 
+// 1. Bug in src/app/pages/address-page-base.ts (Lines 803–820)
+
+// You accidentally overwrote the SystemUnavailable check instead of putting the HardValidation block after it:
+
+// REMOVED:
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+    return of(
+      choice === AddressValidationChoice.Continue ? outcome.address : null,
+    );
+  }
+
+  
+// Fix: Restore the SystemUnavailable block right above your new HardValidation block:
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+    return of(
+      choice === AddressValidationChoice.Continue ? outcome.address : null,
+    );
+  }
+
+  if (
+    outcome.kind === AddressValidationOutcomeKind.HardValidation &&
+    outcome.suggestedAddress
+  ) {
+    if (choice === AddressValidationChoice.UseSuggested) {
+      const selected = withPostalVerification(
+        outcome.suggestedAddress,
+        PostalVerificationCode.Accurate,
+      );
+      this.applyAddressToForm(selected);
+      return of(selected);
+    }
+    return of(
+      choice === AddressValidationChoice.UseMyAddress
+        ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+        : null,
+    );
+  }
+
+  return of(
+    choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
