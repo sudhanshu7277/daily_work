@@ -1465,3 +1465,19 @@ Line,Key,Current fr.json,Suggested French / Action
 "aptSuite": "Appartement/bureau",
 
 
+
+{
+  "effectiveDate": "DATE D'ENTRÉE EN VIGUEUR :",
+  "addHomeAddressTitle": "AJOUTER L'ADRESSE DU DOMICILE",
+  "addBusinessAddressTitle": "AJOUTER L'ADRESSE DE L'ENTREPRISE",
+  "addPhysicalAddressTitle": "AJOUTER L'ADRESSE PHYSIQUE",
+  "delete": "SUPPRIMER",
+  "edit": "MODIFIER",
+  "aptSuite": "Appartement/bureau"
+}
+
+
+// 
+
+git grep -n "text-transform" src/
+
