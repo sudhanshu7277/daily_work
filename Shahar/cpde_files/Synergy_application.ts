@@ -1721,5 +1721,8 @@ git grep -n "ioProgressValidatingAddress\|ioProgressSavingAddress\|Validating ad
 
 git grep -n "RETURNED MAIL\|COURRIER RETOURNÉ\|EFFECTIVE DATE\|DATE D'ENTRÉE EN VIGUEUR\|Mark valid\|Marquer comme valide\|ADD BUSINESS ADDRESS\|AJOUTER L'ADRESSE DE L'ENTREPRISE\|ADD HOME ADDRESS\|AJOUTER L'ADRESSE DU DOMICILE\|Adresse du domicile" src/asset/i18n/
 
+//
+
+git grep -n "Physical address\|ADRESSE PHYSIQUE\|Business address\|Adresse de l'entreprise\|SUPPRIMER\|MODIFIER\|ADD HOME ADDRESS\|AJOUTER L'ADRESSE DU DOMICILE\|EFFECTIVE DATE\|DATE D'ENTRÉE EN VIGUEUR" src/asset/i18n/
 
 
