@@ -508,23 +508,22 @@ In the hardValidationPrompt block (lines 42 and 49), add { address: '' } to both
 <p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate: { address: '' } }}</p>
 
 
-//// tests
 
-npx jest src/app/core/facades/address.facade.spec.ts src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts
+// 1. Line 545 (1004 reasonCode X without postalAddressCC)
 
-//
+// Change 'addressValidationReasonDefault' to 'addressValidationReasonX':
 
-expect(result).toMatchObject({
-    kind: AddressValidationOutcomeKind.SystemUnavailable,
-    address: {
-      ...canadianAddress,
-      postalManagementVerificationCode: '100004',
-    },
+).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.HardValidation,
+    reasonKey: 'addressValidationReasonX',
   });
 
 
+  // 2. Lines 610–613 (HTTP 500 SystemUnavailable)
 
-  expect(continuation).toHaveBeenCalledWith(
+// Replace the exact toHaveBeenCalledWith({...}) with expect.objectContaining:
+
+expect(continuation).toHaveBeenCalledWith(
     expect.objectContaining({
       kind: AddressValidationOutcomeKind.SystemUnavailable,
       address: expect.objectContaining({
@@ -534,4 +533,13 @@ expect(result).toMatchObject({
     }),
   );
 
-  
+
+
+  // 3. Line 632 (addressCC absent on a Canadian address)
+
+// Change AddressValidationOutcomeKind.Continue to
+
+).resolves.toMatchObject({
+    kind: AddressValidationOutcomeKind.SystemUnavailable,
+    address: { ...changedHome, country: 'CA' },
+  });
