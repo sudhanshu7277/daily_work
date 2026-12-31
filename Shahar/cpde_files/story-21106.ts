@@ -495,3 +495,14 @@ if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
 
 
   // Optional polish: fr.json line 259 (editBusinessAddress) dropped the apostrophe in "Modifier adresse de l'entreprise" (minor; won't break anything).
+
+
+  // Fix in src/app/components/address-validation-dialog/address-validation-dialog.component.html
+
+In the hardValidationPrompt block (lines 42 and 49), add { address: '' } to both translate pipes:
+
+
+<p class="body-2 address-comparison__label">{{ 'addressValidationEntered' | translate: { address: '' } }}</p>
+
+
+<p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate: { address: '' } }}</p>
