@@ -481,6 +481,37 @@ tap(() => {
   }),
 
 
+  // Exact Fix in src/app/pages/business-address/business-address.component.ts
+//Replace afterSaveSuccess() (lines 63–70) so it emits StatusMessageKey.BusinessAddressUpdated 
+// with the formatted { address } param:
+
+protected override afterSaveSuccess(): void {
+    this.addressStore.setAddressStatus(null, ADDRESS_TYPE_BUSINESS);
++    const saved = this.addressStore.getBusinessAddress();
++    const formattedAddress = saved
++      ? [
++          saved.streetNumber,
++          saved.streetName,
++          saved.city,
++          saved.province || saved.state,
++          saved.canadianPostalCode || saved.usZipCode || saved.internationalPostalCode,
++        ]
++          .filter(Boolean)
++          .join(' ')
++      : '';
+    this.addressStore.setStatusSuccess(
+      StatusEntity.Account,
+-      this.pageMode === 'newAddress' ? StatusMessageKey.AddressSaved : StatusMessageKey.AddressUpdated,
++      this.pageMode === 'newAddress'
++        ? StatusMessageKey.AddressSaved
++        : StatusMessageKey.BusinessAddressUpdated,
+      'businessAddressUpdate',
++      formattedAddress ? { address: formattedAddress } : undefined,
+    );
+  }
+
+
+
 
 
 
