@@ -361,6 +361,26 @@ catchError(err => {
 
   //// testing
 
+
+  // fixes
+
+  // Exact Fixes in src/app/core/facades/contact.facade.spec.ts
+// Line 320 (records an error when the update fails):
+
+- expect(facade.getError()).toContain('boom');
++ expect(facade.getError()).toContain(StatusMessageKey.ContactUpdateFailed);
+
+
+// Line 333 (fails the save when the update answers 200 with success=false):
+
+- expect(facade.getError()).toContain('unsuccessful response');
++ expect(facade.getError()).toContain(StatusMessageKey.ContactUpdateFailed);
+
+
+pnpm test -- contact.facade.spec.ts
+
+
+
   pnpm test -- contact.facade.spec.ts address.facade.spec.ts shared-notifications.component.spec.ts
 
 
