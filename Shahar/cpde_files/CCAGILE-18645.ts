@@ -231,7 +231,130 @@ catchError(err =>
   ),
 
 
-  
 
 
+// Here are the exact line-level changes for src/app/core/facades/address.facade.ts, anchored to the line numbers in the screenshots you shared.
+
+//1. Import extractCorrelationId (lines 56–65)
+
+//Add extractCorrelationId right next to describeApiError in the import from '../utils/party-v2.util':
+
+
+import {
+    buildRetrieveRequestBody,
+    configurePartyV2Client,
+    describeApiError,
+ +  extractCorrelationId,
+    normalizePartyType,
+
+    
+// 2. createAddressAfterValidation catchError (lines 507–513)
+//Extract correlationId from the underlying cause (if present) and pass it as
+//  the 3rd arg to setAddressStatusError, keeping the existing Unable to save address: message:
+
+
+catchError(err => {
+    if (isSupersededRetrieve(err)) {
+      return this.abandonOperation(domainAddress.addressType);
+    }
+-        this.addressStore.setAddressStatusError(
+-          `Unable to save address: ${describeApiError(err)}`,
+-          domainAddress.addressType,
+-        );
++        const rawErr = (err as { cause?: unknown })?.cause ?? err;
++        const correlationId = extractCorrelationId(rawErr);
++        this.addressStore.setAddressStatusError(
++          `Unable to save address: ${describeApiError(err)}`,
++          domainAddress.addressType,
++          correlationId ? { correlationId } : undefined,
++        );
+    return throwError(() => err);
+  }),
+
+
+
+// 3. updateAddressAfterValidation catchError (lines 636–642)
+// Same pattern using addressType:
+
+
+catchError(err => {
+    if (isSupersededRetrieve(err)) {
+      return this.abandonOperation(addressType);
+    }
+-        this.addressStore.setAddressStatusError(
+-          `Unable to update address: ${describeApiError(err)}`,
+-          addressType,
+-        );
++        const rawErr = (err as { cause?: unknown })?.cause ?? err;
++        const correlationId = extractCorrelationId(rawErr);
++        this.addressStore.setAddressStatusError(
++          `Unable to update address: ${describeApiError(err)}`,
++          addressType,
++          correlationId ? { correlationId } : undefined,
++        );
+    return throwError(() => err);
+  }),
+
+
+  // 4. setAddressValidity catchError (lines 717–723)
+//Same pattern using addressType:
+
+
+catchError(err => {
+    if (isSupersededRetrieve(err)) {
+      return this.abandonOperation(addressType);
+    }
+-        this.addressStore.setAddressStatusError(
+-          `Unable to update address validity: ${describeApiError(err)}`,
+-          addressType,
+-        );
++        const rawErr = (err as { cause?: unknown })?.cause ?? err;
++        const correlationId = extractCorrelationId(rawErr);
++        this.addressStore.setAddressStatusError(
++          `Unable to update address validity: ${describeApiError(err)}`,
++          addressType,
++          correlationId ? { correlationId } : undefined,
++        );
+    return throwError(() => err);
+  }),
+
+
+// 5. removeAddress catchError (lines 787–793)
+
+// Same pattern using addressType:
+
+catchError(err => {
+    if (isSupersededRetrieve(err)) {
+      this.addressStore.setAddressStatus(null, addressType);
+      return;
+    }
+-        this.addressStore.setAddressStatusError(
+-          `Unable to delete address: ${describeApiError(err)}`,
+-          addressType,
+-        );
++        const rawErr = (err as { cause?: unknown })?.cause ?? err;
++        const correlationId = extractCorrelationId(rawErr);
++        this.addressStore.setAddressStatusError(
++          `Unable to delete address: ${describeApiError(err)}`,
++          addressType,
++          correlationId ? { correlationId } : undefined,
++        );
+  }),
+
+
+
+// 6. Preserve { cause: err } in updatePartyAddresses (lines 965–974)
+
+//Attach { cause: err } when re-throwing so rawErr above recovers the original HttpErrorResponse / ApiError:
+
+catchError(err => {
+    const details = describeApiError(err);
+    return throwError(
+      () =>
+        new Error(
+          `updatePartyUsingPost failed (partyId=${body.partyId}, partyType=${body.partyType}): ${details}`,
++              { cause: err },
+        ),
+    );
+  }),
 
