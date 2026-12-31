@@ -386,9 +386,6 @@ pnpm test -- contact.facade.spec.ts
   pnpm exec jest src/app/core/facades/contact.facade.spec.ts src/app/core/facades/address.facade.spec.ts src/app/components/shared-notifications/shared-notifications.component.spec.ts
 
 
-  pnpm exec jest contact.facade.spec.ts --watch
-
-
 
 
   // Exact Changes Needed in src/asset/i18n/fr.json
@@ -517,7 +514,7 @@ protected override afterSaveSuccess(): void {
 
 
 
-
+  pnpm test contact.facade.spec.ts
 
 
 
