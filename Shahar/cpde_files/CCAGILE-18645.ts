@@ -139,3 +139,99 @@ this.addressStore.setAddressStatusError(
 
 "ioNotificationErrorHeading": "Nous ne sommes pas en mesure de mettre à jour votre adresse",
 
+
+// Here are the exact line-level changes for src/app/core/facades/contact.facade.ts, 
+// anchored to the line numbers in the screenshots you shared.
+
+
+// 1. Import extractCorrelationId (around lines 14–24)
+
+//In the import block from '../utils/party-v2.util', add extractCorrelationId right next to describeApiError:
+
+import {
+    buildRetrieveRequestBody,
+    configurePartyV2Client,
+    describeApiError,
+ +  extractCorrelationId,
+    EnumPartyIdType,
+
+    
+// 2. Email-deletion success key in saveContacts (lines 180–185)
+
+// Replace the messageKey assignment inside the tap block so email-only tombstones emit 
+// StatusMessageKey.EmailDeleted instead of EmailUpdated
+
+
+tap(() => {
+    -        const messageKey = ContactFacade.successMessageKeyFor(entities);
+    +        const isEmailOnlyDelete =
+    +          !changes.phones &&
+    +          !!changes.emails?.length &&
+    +          changes.emails.every(entry => !entry.emailAddress.trim());
+    +
+    +        const messageKey = isEmailOnlyDelete
+    +          ? StatusMessageKey.EmailDeleted
+    +          : ContactFacade.successMessageKeyFor(entities);
+             this.setTerminalStatus(entities, status =>
+               this.statusStore.setStatus(status, AddressStatusState.Saved, '*', messageKey),
+             );
+             void this.addressInvalidation.publish();
+           }),
+
+// 3. Duplicate-device detection & correlationId params in saveContacts catchError 
+// (lines 193–198)
+
+// Replace the error handling inside catchError so it preserves the underlying error/correlation
+//  ID and checks for duplicate-device conflicts
+
+
+catchError(err => {
+    // The banner would name a save the user has already navigated away
+    // from, against a customer who is no longer on screen.
+    if (!this.isCurrentGeneration(generation)) {
+      return EMPTY;
+    }
+-          const message = StatusMessageKey.ContactUpdateFailed;
++          const rawErr = (err as { cause?: unknown })?.cause ?? err;
++          const details = describeApiError(rawErr).toLowerCase();
++          const isDuplicateDevice =
++            details.includes('duplicate') && details.includes('device');
++
++          const correlationId = extractCorrelationId(rawErr);
++          const message = isDuplicateDevice
++            ? StatusMessageKey.PhoneDuplicateDevice
++            : StatusMessageKey.ContactUpdateFailed;
+    this.setTerminalStatus(entities, status =>
+-            this.statusStore.setStatusError(status, message),
++            this.statusStore.setStatusError(
++              status,
++              message,
++              '*',
++              correlationId ? { correlationId } : undefined,
++            ),
+    );
+    return throwError(() => err);
+  }),
+
+
+// 4. Preserve { cause: err } in updateParty (lines 596–603)
+
+// Keep the original error attached as cause when re-throwing so saveContacts can 
+// inspect headers/body/codes for extractCorrelationId and duplicate-device matching:
+
+
+catchError(err =>
+    throwError(
+      () =>
+        new Error(
+          `updatePartyUsingPost failed (partyId=${body.partyId}, partyType=${body.partyType}): ${describeApiError(err)}`,
++              { cause: err },
+        ),
+    ),
+  ),
+
+
+  
+
+
+
