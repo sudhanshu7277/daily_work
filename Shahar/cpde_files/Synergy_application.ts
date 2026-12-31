@@ -1725,4 +1725,6 @@ git grep -n "RETURNED MAIL\|COURRIER RETOURNÉ\|EFFECTIVE DATE\|DATE D'ENTRÉE E
 
 git grep -n "Physical address\|ADRESSE PHYSIQUE\|Business address\|Adresse de l'entreprise\|SUPPRIMER\|MODIFIER\|ADD HOME ADDRESS\|AJOUTER L'ADRESSE DU DOMICILE\|EFFECTIVE DATE\|DATE D'ENTRÉE EN VIGUEUR" src/asset/i18n/
 
+//
+git grep -ni "effective date\|date d'entr\|add business address\|ajouter l'adresse\|add home address\|physical address\|adresse physique\|business address\|adresse de l'entreprise\|supprimer\|modifier" src/asset/i18n/
 
