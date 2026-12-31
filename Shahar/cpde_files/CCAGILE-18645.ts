@@ -511,6 +511,10 @@ protected override afterSaveSuccess(): void {
   }
 
 
+  "businessAddressUpdatedSuccess": "Votre adresse d’entreprise a bien été mise à jour à {{address}}.",
+
+
+
 
 
 
