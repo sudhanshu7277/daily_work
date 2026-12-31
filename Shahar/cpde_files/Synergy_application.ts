@@ -1458,3 +1458,70 @@ node -e 'const fs=require("fs"); console.log("=== EN ==="); console.log(fs.readF
 /// Or if en.json / fr.json are too big for one paste, run just the placeholder & key-diff check:
 
 git grep -n "fr-" src/asset/i18n/fr.json
+
+
+
+
+// All fr- Placeholders Found in src/asset/i18n/fr.json
+
+Line,Key,Current Value
+35,noAccountsForAddress,"""fr-No accounts are associated with this address."""
+176,mailingAddressDeletedSuccess,"""fr-Mailing address has been successfully deleted."""
+178,accountAddressDeletedSuccess,"""fr-Account address has been successfully deleted."""
+179,addPhysicalAddress,"""fr-Add physical address"""
+258,newBusinessAddress,"""fr-New business address"""
+260,newPhysicalAddress,"""fr-New physical address"""
+279,addressRevertToProfileNotice,"""fr-This account will revert to using the profile-level address."""
+320,primaryEmailRequired,"""fr-Primary email is required."""
+334,unsavedChangesBody,"""fr-All changes will be lost."""
+335,unsavedChangesCancel,"""fr-CONTINUE EDITING"""
+336,unsavedChangesConfirm,"""fr-GO BACK"""
+360,removeDeliveryMethodBody,"""fr-If you remove the {{deliveryMethod}}, the physical address will be deleted."""
+362,physicalAddressHelpAriaLabel,"""fr-Learn more about the Physical Address"""
+377,areaCode,"""fr-Area code"""
+389,accountPhoneDeletedSuccess,"""fr-Phone number has been successfully deleted."""
+394,ioNotificationSuccessHeading,"""fr-Request completed successfully."""
+395,ioNotificationSuccessBody,"""fr-Your changes have been saved."""
+396,ioProgressSavedSuccess,"""fr-Address saved successfully."""
+398,ioProgressDeletedSuccess,"""fr-Address deleted successfully."""
+400,ioProgressLoadingAddress,"""fr-Loading addresses..."""
+402,ioProgressDeletingAddress,"""fr-Deleting address..."""
+403,ioProgressLoadingEmail,"""fr-Loading emails..."""
+404,ioProgressSavingEmail,"""fr-Saving email..."""
+405,ioProgressLoadingPhone,"""fr-Loading phone numbers..."""
+406,ioProgressSavingPhone,"""fr-Saving phone number..."""
+407,ioProgressDeletingPhone,"""fr-Deleting phone number..."""
+408,ioProgressLoadingAccount,"""fr-Loading accounts..."""
+
+
+
+// How to Clean These Up
+In-scope for CCAGILE-21410 
+(check against your Jira copy deck / PO before editing): 
+areaCode (line 377), addPhysicalAddress, newBusinessAddress, 
+newPhysicalAddress, and the ioProgress* / ioNotification* keys.
+
+
+
+// Outside CCAGILE-21410's visible tables (delete/confirm scope with PO so you don't ship untranslated fr- strings in fr.json): 
+noAccountsForAddress, mailingAddressDeletedSuccess, accountAddressDeletedSuccess, addressRevertToProfileNotice, 
+primaryEmailRequired, unsavedChanges*, removeDeliveryMethodBody, physicalAddressHelpAriaLabel, accountPhoneDeletedSuccess
+
+
+
+// 
+
+Line,Key,Current Value,Replace With
+353,aptSuite,"""App./Bureau""","""Appartement/bureau"""
+
+
+Line,Key,Current Value,Note
+377,areaCode,"""fr-Area code""","
+
+The French cell for Area code is highlighted yellow and blank in Jira—confirm the approved French wording (typically ""Indicatif régional"") before replacing."
+
+
+addHomeAddress / addHomeAddressTitle → Jira: "AJOUTER L'ADRESSE DU DOMICILE"
+addBusinessAddress / addBusinessAddressTitle → Jira: "AJOUTER L'ADRESSE DE L'ENTREPRISE"
+effectiveDate → Jira: "DATE D'ENTRÉE EN VIGUEUR :"
+businessAddress / formTitle.100001 → Jira: "Adresse de l'entreprise"
