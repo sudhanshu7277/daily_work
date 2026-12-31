@@ -272,89 +272,33 @@ switch (this.hardValidationPrompt?.reasonKey) {
       return 'addressValidationHardTitle';
   }
 
-  // 4
+  // 4. src/app/components/address-validation-dialog/address-validation-dialog.component.html
 
-} @else if (hardValidationPrompt) {
-    @if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
-      <p class="body-2">{{ 'addressValidationReasonDefaultBody' | translate }}</p>
-    } @else {
-      <p class="body-2">{{ hardValidationPrompt.reasonKey | translate }}</p>
-      @if (hardValidationPrompt.suggestedAddress) {
-        <div class="address-comparison">
-          <div class="address-comparison__address">
-            <p class="body-2 address-comparison__label">{{ 'addressValidationEntered' | translate }}</p>
-            <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.address) }}</p>
-            <ng-container
-              *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.address }"
-            ></ng-container>
-          </div>
-          <div class="address-comparison__address">
-            <p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate }}</p>
-            <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.suggestedAddress) }}</p>
-            <ng-container
-              *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.suggestedAddress }"
-            ></ng-container>
-          </div>
-        </div>
-      }
-    }
-  } @else if (systemUnavailablePrompt) {
-
-
-
-    
-    // Footer (Lines 84–96):
-// Leave addressValidationReasonDefault untouched (USE MY ADDRESS / CLOSE). 
-// For non-default hardValidationPrompt, add the suggestedAddress branch right 
-// before the RETURN / OVERRIDE fallback:
-
-
-} @else if (hardValidationPrompt.reasonKey === 'addressValidationReasonDefault') {
-    <aba-button
-      type="tertiary"
-      buttonSize="small"
-      [label]="'addressValidationUseMyAddress' | translate"
-      (btnClick)="select(choices.UseMyAddress)"
-    ></aba-button>
-    <aba-button
-      type="primary"
-      buttonSize="small"
-      [label]="'addressValidationClose' | translate"
-      (btnClick)="select(choices.Cancel)"
-    ></aba-button>
-  } @else if (hardValidationPrompt.suggestedAddress) {
-    <aba-button
-      type="tertiary"
-      buttonSize="small"
-      [label]="'addressValidationUseMyAddress' | translate"
-      (btnClick)="select(choices.UseMyAddress)"
-    ></aba-button>
-    <aba-button
-      type="primary"
-      buttonSize="small"
-      [label]="'addressValidationUseSuggested' | translate"
-      (btnClick)="select(choices.UseSuggested)"
-    ></aba-button>
-  } @else {
-    <!-- Keep your existing RETURN / OVERRIDE buttons here for hardValidationPrompt without suggestedAddress -->
+  @if (hardValidationPrompt.suggestedAddress) {
+    <div class="address-comparison">
+      <div class="address-comparison__address">
+        <p class="body-2 address-comparison__label">{{ 'addressValidationEntered' | translate }}</p>
+        <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.address) }}</p>
+        <ng-container
+          *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.address }"
+        ></ng-container>
+      </div>
+      <div class="address-comparison__address">
+        <p class="body-2 address-comparison__label">{{ 'addressValidationSuggested' | translate }}</p>
+        <p class="body-2 address-comparison__value">{{ addressText(hardValidationPrompt.suggestedAddress) }}</p>
+        <ng-container
+          *ngTemplateOutlet="deliveryAndInstallation; context: { $implicit: hardValidationPrompt.suggestedAddress }"
+        ></ng-container>
+      </div>
+    </div>
   }
-  
-  
-
-  // 5. src/app/pages/address-page-base.ts (Lines 808–813)
-//Handle UseSuggested / UseMyAddress for HardValidation when outcome.suggestedAddress exists, 
-// keeping Override as the fallback when it doesn't.
-
-//Replace:
-
-return of(
-    choice === AddressValidationChoice.Override
-      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
-      : null,
-  );
 
   
-// With:
+  // 5. src/app/pages/address-page-base.ts
+
+// Inside awaitAddressValidationChoice(), handle UseSuggested and UseMyAddress when outcome.kind 
+// === AddressValidationOutcomeKind.HardValidation && outcome.suggestedAddress, while keeping 
+// Override as the fallback when no suggestedAddress exists:
 
 if (
     outcome.kind === AddressValidationOutcomeKind.HardValidation &&
@@ -382,16 +326,5 @@ if (
   );
 
   
-  //### What You Should Leave Alone
-  * **`en.json` & `fr.json` (lines 60–92):** All `1004` subcode titles, bodies, and `USE MY ADDRESS` / `USE SUGGESTED` / `CLOSE` labels are already present and match Jira (without Jira's stray space before the period in `P`)[cite: 62, 80, 99].
-  * **`default/unknown` (`addressValidationReasonDefault`):** Already renders with no address comparison and `USE MY ADDRESS` / `CLOSE`[cite: 110, 111].
   
-  Once you save those 5 files and reload your `1004 + P` override in Chrome, 
-  you should see the subcode copy, `You entered:` / `Suggested:`, and **`USE MY ADDRESS` / `USE SUGGESTED`** 
-  in both EN and FR—then we can test the rest of the scenarios.
-
-  
-
-
-
 
