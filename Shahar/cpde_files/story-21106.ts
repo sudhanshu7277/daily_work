@@ -492,3 +492,6 @@ if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
       ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
       : null,
   );
+
+
+  // Optional polish: fr.json line 259 (editBusinessAddress) dropped the apostrophe in "Modifier adresse de l'entreprise" (minor; won't break anything).
