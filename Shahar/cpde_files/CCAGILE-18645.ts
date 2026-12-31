@@ -538,5 +538,18 @@ this.contactFacade
     context,
   )
 
-  
+
+  // customer-section.component.ts
+  this.contactFacade
+  .saveContacts(
+    {
+-        emails: this.collectEmailInputs(),
++        ...(changedEmails.length > 0 ? { emails: this.collectEmailInputs() } : {}),
+      phones: phoneInputs,
+    },
+    context,
+  )
+
+
+
 pnpm test address.facade.spec.ts
