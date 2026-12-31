@@ -566,6 +566,15 @@ expect(store.getStatus(StatusEntity.Account, 'businessAddressUpdate')).toEqual({
   });
 
 
+  //////////
+
+
+  expect(banner?.componentInstance.body).toBe(
+    -    mode === 'newAddress' ? StatusMessageKey.AddressSaved : StatusMessageKey.AddressUpdated,
+    +    mode === 'newAddress' ? StatusMessageKey.AddressSaved : StatusMessageKey.BusinessAddressUpdated,
+       );
+    
+
 
   //// test
 
