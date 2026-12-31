@@ -543,3 +543,18 @@ expect(continuation).toHaveBeenCalledWith(
     kind: AddressValidationOutcomeKind.SystemUnavailable,
     address: { ...changedHome, country: 'CA' },
   });
+
+
+  // Update both lines to 'Verify your address':
+
+//Line 264:
+
+expect(fixture.nativeElement.textContent).toContain('Verify your address');
+
+
+// Line 304:
+
+expect(text).toContain('Verify your address');
+```[cite: 85]
+
+
