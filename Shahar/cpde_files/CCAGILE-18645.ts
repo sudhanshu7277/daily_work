@@ -516,5 +516,27 @@ protected override afterSaveSuccess(): void {
 
   pnpm test contact.facade.spec.ts
 
+  pnpm test address.facade.spec.ts
 
 
+
+
+================================================================================================
+// lates below
+
+  Actual UI: "Request completed successfully." / "Contact information has been updated"
+Expected (AC 3 — phone-only update): "Your phone number has been successfully updated to {{phone}}." (using phoneUpdatedSuccess from en.json line 320)
+
+const changedEmails = this.collectChangedEmails(emailInputs);
+
+this.contactFacade
+  .saveContacts(
+    {
+      emails: this.collectEmailInputs(),
+      phones: phoneInputs,
+    },
+    context,
+  )
+
+  
+pnpm test address.facade.spec.ts
