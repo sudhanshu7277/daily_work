@@ -358,3 +358,15 @@ catchError(err => {
     );
   }),
 
+
+  //// testing
+
+  pnpm test -- contact.facade.spec.ts address.facade.spec.ts shared-notifications.component.spec.ts
+
+
+  pnpm exec jest src/app/core/facades/contact.facade.spec.ts src/app/core/facades/address.facade.spec.ts src/app/components/shared-notifications/shared-notifications.component.spec.ts
+
+
+  pnpm exec jest contact.facade.spec.ts --watch
+
+
