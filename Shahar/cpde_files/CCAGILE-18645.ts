@@ -98,3 +98,9 @@ grep -n -C 15 "updateAddressAfterValidation(" src/app/pages/address-page-base.ts
 
 
 
+awaitAddressValidationChoice
+console.log('[addr-val]', { kind: outcome.kind, hasSuggested: !!outcome.suggestedAddress, choice });
+
+
+
+
