@@ -1,20 +1,3 @@
-
-// Exact Fix in src/app/pages/address-page-base.ts
-
-//Replace the SystemUnavailable block (around lines 803–810) with:
-
-if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
-    if (choice === AddressValidationChoice.Continue) {
-      return of(outcome.address);
-    }
-    return of(
-      choice === AddressValidationChoice.UseMyAddress ||
-        choice === AddressValidationChoice.Override
-        ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
-        : null,
-    );
-  }
-
-  
-  npx jest src/app/pages/address-page-base.spec.ts src/app/components/address-validation-dialog/address-validation-dialog.component.spec.ts
-  
+git add src/app/pages/address-page-base.ts src/asset/i18n/fr.json
+git commit -m "Handle Override choice in address validation and fix FR phone update copy"
+git push origin feature/Patch-work-18645
