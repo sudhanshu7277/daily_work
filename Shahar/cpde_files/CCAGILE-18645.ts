@@ -63,11 +63,24 @@ grep -rn "address-validation-dialog\|validationChoiceSubject" src/app/
 git diff src/asset/i18n/fr.json
 
 
-
-
 sed -n '145,165p' src/app/pages/home-address/home-address.component.html
 sed -n '840,865p' src/app/pages/address-page-base.ts
 
 
-
 grep -n -C 5 "addressValidationUseMyAddress" src/app/components/address-validation-dialog/address-validation-dialog.component.html
+
+
+// Exact Fix in src/app/pages/address-page-base.ts
+//Include AddressValidationChoice.Override in the SystemUnavailable check (and wrap with 
+// withPostalVerification if your facade/API expects an overridden code there, matching HardValidation on line 826):
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+    return of(
+      choice === AddressValidationChoice.Continue ||
+        choice === AddressValidationChoice.UseMyAddress ||
+        choice === AddressValidationChoice.Override
+        ? outcome.address
+        : null,
+    );
+  }
+
