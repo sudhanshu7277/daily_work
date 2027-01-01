@@ -29,4 +29,26 @@ git push
 
 grep -nE "AddressUpdated|AddressDeleted|phoneDeleted|emailDeleted|contactUpdateFailed|phoneDuplicateDevice" src/asset/i18n/en.json src/asset/i18n/fr.json
 
+/// src/app/pages/address-page-base.ts
+// (lines 803–833),
+
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+    return of(
+      choice === AddressValidationChoice.Continue ? outcome.address : null,
+    );
+  }
+
+  
+
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+    return of(
+-     choice === AddressValidationChoice.Continue ? outcome.address : null,
++     choice === AddressValidationChoice.Continue ||
++       choice === AddressValidationChoice.UseMyAddress
++       ? outcome.address
++       : null,
+    );
+  }
 
