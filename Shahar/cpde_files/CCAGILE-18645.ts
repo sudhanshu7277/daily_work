@@ -60,6 +60,10 @@ if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
 
 
 grep -rn "address-validation-dialog\|validationChoiceSubject" src/app/
-
-
 git diff src/asset/i18n/fr.json
+
+
+
+
+sed -n '145,165p' src/app/pages/home-address/home-address.component.html
+sed -n '840,865p' src/app/pages/address-page-base.ts
