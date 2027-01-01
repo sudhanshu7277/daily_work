@@ -118,4 +118,49 @@ return choiceSubject.pipe(
 
 
 
+        // Exact Fix in src/app/pages/address-page-base.ts
+// Update the HardValidation && outcome.suggestedAddress override check 
+// to accept AddressValidationChoice.Override as well (and remove the temporary console.log before pushing):
+
+if (
+    outcome.kind === AddressValidationOutcomeKind.HardValidation &&
+    outcome.suggestedAddress
+  ) {
+    if (choice === AddressValidationChoice.UseSuggested) {
+      const selected = withPostalVerification(
+        outcome.suggestedAddress,
+        PostalVerificationCode.Accurate,
+      );
+      this.applyAddressToForm(selected);
+      return of(selected);
+    }
+    return of(
+-      choice === AddressValidationChoice.UseMyAddress
++      choice === AddressValidationChoice.UseMyAddress ||
++        choice === AddressValidationChoice.Override
+        ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+        : null,
+    );
+  }
+
+
+
+//////
+
+
+// src/app/pages/address-page-base.ts (lines 812-816)
+return of(
+    -      choice === AddressValidationChoice.UseMyAddress
+    +      choice === AddressValidationChoice.UseMyAddress ||
+    +        choice === AddressValidationChoice.Override
+             ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+             : null,
+         );
+    ```[cite: 12, 40]
+    
+    Quick sanity check after saving:
+    * Confirm lines 801–811 still have `if (choice === AddressValidationChoice.UseSuggested)` and `this.applyAddressToForm(selected);`[cite: 12, 40].
+    * Keep the `SystemUnavailable` branch at **lines 791–798** with `Continue || UseMyAddress || Override`[cite: 40].
+    
+
 
