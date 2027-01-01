@@ -18,5 +18,15 @@ git commit -m "test(CCAGILE-18645): restore expected 100004 code for reply 1006 
 git push
 
 
+// 1. Required Fix in src/asset/i18n/fr.json
+// Line 323 (phoneUpdatedSuccess — AC 3): Jira specifies Votre numéro de téléphone a bien
+//  été mis à jour à [numéro de téléphone]., but your diff changed à to ::
+
+- "phoneUpdatedSuccess": "Votre numéro de téléphone a bien été mis à jour : {{phone}}.",
++ "phoneUpdatedSuccess": "Votre numéro de téléphone a bien été mis à jour à {{phone}}.",
+
+
+
+grep -nE "AddressUpdated|AddressDeleted|phoneDeleted|emailDeleted|contactUpdateFailed|phoneDuplicateDevice" src/asset/i18n/en.json src/asset/i18n/fr.json
 
 
