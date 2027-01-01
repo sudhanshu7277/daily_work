@@ -109,10 +109,11 @@ return choiceSubject.pipe(
       this.validationChoiceSubject = undefined;
       console.log('[addr-val]', {
         kind: outcome.kind,
-        hasSuggested: !!outcome.suggestedAddress,
+        hasSuggested: 'suggestedAddress' in outcome && !!outcome.suggestedAddress,
         choice,
       });
       if (outcome.kind === AddressValidationOutcomeKind.Suggestion) {
+  
   
 
 
