@@ -44,3 +44,17 @@ next: savedAddress => {
     this.handleSaveError();
   },
   
+
+  // Exact Fix (src/app/pages/address-page-base.ts)
+// At line ~840 (inside HardValidation && outcome.suggestedAddress, right below UseSuggested), 
+// add || choice === AddressValidationChoice.Override:
+
+
+return of(
+    -    choice === AddressValidationChoice.UseMyAddress
+    +    choice === AddressValidationChoice.UseMyAddress ||
+    +      choice === AddressValidationChoice.Override
+           ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+           : null,
+       );
+    
