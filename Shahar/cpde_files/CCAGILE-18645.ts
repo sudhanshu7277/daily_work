@@ -67,3 +67,7 @@ git diff src/asset/i18n/fr.json
 
 sed -n '145,165p' src/app/pages/home-address/home-address.component.html
 sed -n '840,865p' src/app/pages/address-page-base.ts
+
+
+
+grep -n -C 5 "addressValidationUseMyAddress" src/app/components/address-validation-dialog/address-validation-dialog.component.html
