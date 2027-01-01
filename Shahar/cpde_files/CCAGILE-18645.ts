@@ -56,3 +56,10 @@ if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
   sed -n '765,795p' src/app/pages/address-page-base.ts
   grep -n -C 12 "validateAddressForSave" src/app/pages/address-page-base.ts src/app/pages/home-address/home-address.component.ts
   
+///////
+
+
+grep -rn "address-validation-dialog\|validationChoiceSubject" src/app/
+
+
+git diff src/asset/i18n/fr.json
