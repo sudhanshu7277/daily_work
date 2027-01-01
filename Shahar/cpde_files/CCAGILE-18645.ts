@@ -58,3 +58,29 @@ return of(
            : null,
        );
     
+
+//////////
+
+if (outcome.kind === AddressValidationOutcomeKind.SystemUnavailable) {
+    return of(
+      choice === AddressValidationChoice.UseMyAddress ||
+        choice === AddressValidationChoice.Override
+        ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+        : null,
+    );
+  }
+
+  
+
+
+///////////
+
+
+
+return of(
+    choice === AddressValidationChoice.UseMyAddress ||
+      choice === AddressValidationChoice.Override
+      ? withPostalVerification(outcome.address, PostalVerificationCode.Overridden)
+      : null,
+  );
+  
