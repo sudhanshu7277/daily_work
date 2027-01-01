@@ -102,5 +102,19 @@ awaitAddressValidationChoice
 console.log('[addr-val]', { kind: outcome.kind, hasSuggested: !!outcome.suggestedAddress, choice });
 
 
+return choiceSubject.pipe(
+    take(1),
+    concatMap(choice => {
+      this.addressValidationPrompt.set(null);
+      this.validationChoiceSubject = undefined;
+      console.log('[addr-val]', {
+        kind: outcome.kind,
+        hasSuggested: !!outcome.suggestedAddress,
+        choice,
+      });
+      if (outcome.kind === AddressValidationOutcomeKind.Suggestion) {
+  
+
+
 
 
